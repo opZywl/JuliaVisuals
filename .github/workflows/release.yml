@@ -1,0 +1,87 @@
+# Julia
+# A visual customization mod for Minecraft using Minecraft Forge.
+# https://github.com/opZywl/juliavisuals
+# Reference: https://lucas-lima.xyz
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+      - "b*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag version
+        run: |
+          VERSION="$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')"
+          if [ "${TAG#v}" != "$VERSION" ]; then
+            echo "::error file=gradle.properties::Tag $TAG does not match mod_version=$VERSION."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Verify and build
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon clean build
+          ./gradlew --no-daemon -p tools/smoke build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            build/libs/*.jar
+            build/libs/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+
+      - name: Check the SHA-256
+        working-directory: dist
+        run: sha256sum --check --strict SHA256SUMS
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTES: |
+            **English:** put the `.jar` in the `mods` folder of your Minecraft 1.8.9 with Forge (if you are updating, delete the previous Julia `.jar`), join a world and press **Right Shift**. On Lunar Client 1.8.9, load the same `.jar` with [ZAVZ](https://lucas-lima.xyz/archives/zavz-inject). [Step by step](https://github.com/opZywl/JuliaVisuals#getting-started).
+
+            **Português:** coloque o `.jar` na pasta `mods` do seu Minecraft 1.8.9 com Forge (se for atualizar, apague o `.jar` anterior do Julia), entre em um mundo e aperte **Shift direito**. No Lunar Client 1.8.9, carregue o mesmo `.jar` com o [ZAVZ](https://lucas-lima.xyz/archives/zavz-inject). [Passo a passo](https://github.com/opZywl/JuliaVisuals/blob/main/README.pt-BR.md#como-usar).
+        run: gh release create "$TAG" dist/* --verify-tag --title "Julia ${TAG#v}" --notes "$NOTES" --generate-notes

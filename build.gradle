@@ -1,0 +1,178 @@
+/*
+ * Julia
+ * A visual customization mod for Minecraft using Minecraft Forge.
+ * https://github.com/opZywl/juliavisuals
+ * Reference: https://lucas-lima.xyz
+ */
+
+plugins {
+    id "java"
+    id "org.jetbrains.kotlin.jvm"
+    id "xyz.wagyourtail.unimined"
+    id "com.gradleup.shadow"
+}
+
+version = mod_version
+group = mod_group
+base {
+    archivesName = archives_base_name
+}
+
+// Gradle runs on a modern JDK; compilation and tests still use Minecraft's Java 8.
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(8)
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+    }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = "UTF-8" }
+
+unimined.minecraft {
+    version minecraft_version
+    mappings {
+        mcp("stable", mcp_mappings)
+    }
+    minecraftForge {
+        loader forge_version
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    kotlinRuntime {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:${kotlin_version}"
+    kotlinRuntime "org.jetbrains.kotlin:kotlin-stdlib:${kotlin_version}"
+    testImplementation "junit:junit:4.13.2"
+    // Forge supplies these APIs in Minecraft; plain JUnit needs its own classpath.
+    testImplementation "com.google.code.gson:gson:2.2.4"
+    testRuntimeOnly "org.apache.logging.log4j:log4j-api:2.24.1"
+    testRuntimeOnly("org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209") { transitive = false }
+}
+
+def generatedBuildInfo = layout.buildDirectory.dir("generated/sources/buildInfo/kotlin/main")
+def visualVersion = project.version.toString()
+def minecraftVersion = minecraft_version.toString()
+def generateBuildInfo = tasks.register("generateBuildInfo") {
+    inputs.property("version", visualVersion)
+    outputs.dir(generatedBuildInfo)
+    doLast {
+        def output = generatedBuildInfo.get().file("xyz/zywl/visuals/core/BuildInfo.kt").asFile
+        output.parentFile.mkdirs()
+        // Escape UTF-16 code units, including Kotlin string templates and literal backslashes.
+        def versionText = visualVersion.toCharArray().collect { ch ->
+            ch.toString() ==~ /[A-Za-z0-9._+-]/ ? ch.toString() : String.format(Locale.ROOT, '\\u%04X', (int) ch)
+        }.join()
+        output.setText("""package xyz.zywl.visuals.core
+
+class BuildInfo private constructor() {
+    companion object {
+        const val VERSION: String = "${versionText}"
+    }
+}
+""", "UTF-8")
+    }
+}
+
+kotlin.sourceSets.main.kotlin.srcDir(generateBuildInfo)
+
+sourceSets {
+    zavz {
+        java.srcDir "src/zavz/java"
+    }
+}
+
+tasks.named("test", Test) {
+    useJUnit()
+    dependsOn tasks.named("zavzClasses")
+    systemProperty "zywl.zavz.classes", sourceSets.zavz.output.classesDirs.asPath
+}
+
+tasks.named("processResources", ProcessResources) {
+    inputs.property "version", visualVersion
+    inputs.property "mcversion", minecraftVersion
+
+    filesMatching("mcmod.info") {
+        expand "version": visualVersion, "mcversion": minecraftVersion
+    }
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+def juliaManifest = [
+    "Specification-Title": mod_name,
+    "Specification-Version": project.version,
+    "Implementation-Title": mod_name,
+    "Implementation-Version": project.version,
+    "Zavz-Entry-Class": "xyz.zywl.visuals.injection.Loader",
+    "Zywl-Payload-Class": "xyz.zywl.visuals.bootstrap.ZavzBootstrap",
+    "Zywl-Supported-Runtime": "Lunar Client 1.8.9, Minecraft Forge 1.8.9"
+]
+
+tasks.named("jar", Jar) {
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+    from sourceSets.zavz.output
+    from({ configurations.kotlinRuntime.collect { zipTree(it) } }) {
+        exclude "META-INF/MANIFEST.MF"
+        exclude "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA"
+        exclude "META-INF/versions/**"
+    }
+    manifest {
+        attributes(juliaManifest)
+    }
+}
+
+def relocateKotlin = tasks.register("relocateKotlin", com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    group = "build"
+    description = "Moves the bundled Kotlin runtime under Julia's package, so another mod's Kotlin cannot replace it."
+    dependsOn tasks.named("jar")
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+    archiveClassifier = "relocated"
+    from({ zipTree(tasks.named("jar", Jar).get().archiveFile) }) {
+        exclude "META-INF/MANIFEST.MF"
+    }
+    relocate "kotlin", "xyz.zywl.visuals.shadow.kotlin"
+    manifest {
+        attributes(juliaManifest)
+    }
+}
+
+tasks.named("shadowJar") {
+    enabled = false
+}
+
+tasks.named("remapJar") {
+    dependsOn relocateKotlin
+    inputFile.set(relocateKotlin.flatMap { it.archiveFile })
+}
+
+tasks.register("verifyArtifacts", Exec) {
+    group = "verification"
+    description = "Checks the production JAR's Java 8, Forge and ZAVZ contracts."
+    dependsOn tasks.named("remapJar")
+    commandLine System.getProperty("os.name").toLowerCase().contains("windows") ? "python" : "python3",
+        "tools/verify_artifacts.py", "--version", project.version.toString()
+}
+
+tasks.named("check") {
+    dependsOn tasks.named("verifyArtifacts")
+}
+
+tasks.named("assemble") {
+    dependsOn tasks.named("remapJar")
+}

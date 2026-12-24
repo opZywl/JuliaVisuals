@@ -1,0 +1,28 @@
+/*
+ * Julia
+ * A visual customization mod for Minecraft using Minecraft Forge.
+ * https://github.com/opZywl/juliavisuals
+ * Reference: https://lucas-lima.xyz
+ */
+
+pluginManagement {
+    def rootProperties = new Properties()
+    file("../../gradle.properties").withInputStream { rootProperties.load(it) }
+
+    repositories {
+        maven { url = uri("https://maven.wagyourtail.xyz/releases") }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+
+    plugins {
+        id "xyz.wagyourtail.unimined" version rootProperties.getProperty("unimined_version")
+        id "org.gradle.toolchains.foojay-resolver-convention" version rootProperties.getProperty("foojay_resolver_version")
+    }
+}
+
+plugins {
+    id "org.gradle.toolchains.foojay-resolver-convention"
+}
+
+rootProject.name = "julia-smoke"

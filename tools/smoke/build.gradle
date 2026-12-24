@@ -1,0 +1,53 @@
+/*
+ * Julia
+ * A visual customization mod for Minecraft using Minecraft Forge.
+ * https://github.com/opZywl/juliavisuals
+ * Reference: https://lucas-lima.xyz
+ */
+
+plugins {
+    id "java"
+    id "xyz.wagyourtail.unimined"
+}
+
+version = "1"
+group = "xyz.zywl.visuals.smoke"
+base {
+    archivesName = "julia-smoke"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(8)
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = "UTF-8" }
+
+def visuals = new Properties()
+file("../../gradle.properties").withInputStream { visuals.load(it) }
+
+unimined.minecraft {
+    version visuals.minecraft_version
+    mappings {
+        mcp("stable", visuals.mcp_mappings)
+    }
+    minecraftForge {
+        loader visuals.forge_version
+    }
+}
+
+dependencies {
+    compileOnly files("../../build/classes/java/main", "../../build/classes/kotlin/main")
+}
+
+tasks.named("jar", Jar) {
+    destinationDirectory = layout.buildDirectory.dir("devlibs")
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named("assemble") {
+    dependsOn tasks.named("remapJar")
+}

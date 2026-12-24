@@ -1,0 +1,32 @@
+/*
+ * Julia
+ * A visual customization mod for Minecraft using Minecraft Forge.
+ * https://github.com/opZywl/juliavisuals
+ * Reference: https://lucas-lima.xyz
+ */
+
+pluginManagement {
+    def kotlinPluginVersion = providers.gradleProperty("kotlin_version").get()
+    def uniminedPluginVersion = providers.gradleProperty("unimined_version").get()
+    def foojayResolverVersion = providers.gradleProperty("foojay_resolver_version").get()
+    def shadowPluginVersion = providers.gradleProperty("shadow_version").get()
+
+    repositories {
+        maven { url = uri("https://maven.wagyourtail.xyz/releases") }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+
+    plugins {
+        id "org.jetbrains.kotlin.jvm" version "${kotlinPluginVersion}"
+        id "xyz.wagyourtail.unimined" version "${uniminedPluginVersion}"
+        id "org.gradle.toolchains.foojay-resolver-convention" version "${foojayResolverVersion}"
+        id "com.gradleup.shadow" version "${shadowPluginVersion}"
+    }
+}
+
+plugins {
+    id "org.gradle.toolchains.foojay-resolver-convention"
+}
+
+rootProject.name = "julia"
