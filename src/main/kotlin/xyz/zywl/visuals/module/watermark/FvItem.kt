@@ -7,35 +7,53 @@
 
 package xyz.zywl.visuals.module.watermark
 
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
 import java.util.function.BooleanSupplier
+import xyz.zywl.visuals.gui.JuliaIcon
+import xyz.zywl.visuals.gui.JuliaIconArt
 import xyz.zywl.visuals.render.ColorUtil
 import xyz.zywl.visuals.render.Easing
 import xyz.zywl.visuals.setting.Displayable
 import xyz.zywl.visuals.setting.ModeSetting
 import xyz.zywl.visuals.setting.SliderSetting
 
-internal class FvItem(wm: WaterMarkModule) : IslandItem(wm, "fv", "ZV", "The mod's initials, always first.", null) {
+internal class FvItem(wm: WaterMarkModule) : IslandItem(wm, "fv", "Julia", "The Julia icon, always first.", null) {
     @JvmField val effect: ModeSetting<Effect>
     @JvmField val speed: SliderSetting
     @JvmField val depth: SliderSetting
-    private var widthF = -1.0f
-    private var widthV = 0.0f
-    private var measuredPx = 0
+    @JvmField var lastColor = 0
     private var clock = 0.0
     private var clockOverride = Double.NaN
-    @JvmField var lastColor = 0
-    private val box = FloatArray(4)
-    private val projected = FloatArray(2)
+    private var pixels = 0
+    private var size = 0.0f
+    private var left = 0
+    private var right = 0
+    private var tinted = false
+    private var centerX = 0.0f
+    private var centerY = 0.0f
+    private var half = 0.0f
+    private var focal = 0.0f
+    private var rollCos = 1.0f
+    private var rollSin = 0.0f
+    private var yawCos = 1.0f
+    private var yawSin = 0.0f
+    private var pitchCos = 1.0f
+    private var pitchSin = 0.0f
+    private var layer = 0.0f
+    private var atX = 0.0f
+    private var atY = 0.0f
 
     init {
         shared(wm.fvColor)
-        effect = option(ModeSetting("fv.effect", "Effect", "An animation for the initials.", Effect::class.java, Effect.NONE).style(ModeSetting.Style.CHIPS))
-        speed = option(
-            SliderSetting("fv.speed", "Effect Speed", "How fast the effect runs.", 0.25, 3.0, 1.0, 0.05)
-                .unit("\u00d7").visibleWhen<SliderSetting>(BooleanSupplier { effect.get().moves() })
-        )
+        effect = option(ModeSetting("fv.effect", "Effect", "How the icon moves.", Effect::class.java, Effect.NONE).style(ModeSetting.Style.CHIPS))
+        speed = option(SliderSetting("fv.speed", "Effect Speed", "How fast the silk and the effect run.", 0.25, 3.0, 1.0, 0.05).unit("×"))
         depth = option(
-            SliderSetting("fv.depth", "3D Depth", "How thick the 3D letters are (at font size 13).", 1.0, 10.0, 4.0, 0.5)
+            SliderSetting("fv.depth", "3D Depth", "How thick the 3D icon is (at font size 13).", 1.0, 10.0, 4.0, 0.5)
                 .visibleWhen<SliderSetting>(BooleanSupplier { effect.get().is3d() })
         )
     }
@@ -51,212 +69,226 @@ internal class FvItem(wm: WaterMarkModule) : IslandItem(wm, "fv", "ZV", "The mod
 
     private fun time(): Double = if (clockOverride.isNaN()) clock else clockOverride
 
+    fun lead(s: IslandStyle): Float = s.pad * LEAD
+
     override fun measure(d: IslandDraw, s: IslandStyle): Float {
-        val px = d.pixels(s.font)
-        if (px != measuredPx) {
-            measuredPx = px
-            widthF = d.heavyCharWidth(s.font, 'Z')
-            widthV = d.heavyCharWidth(s.font, 'V')
-        }
-        return widthF + widthV
+        val unit = d.pixelsPerUnit()
+        val pill = Math.round(s.height * unit)
+        pixels = max(8, Math.round(s.height * SHARE * unit))
+        if ((pill - pixels) % 2 != 0) pixels++
+        size = pixels / unit
+        return size
     }
 
-    private fun color(s: IslandStyle, x: Float): Int = s.paint(wm.fvColor.get().paint, x)
+    private fun colors(s: IslandStyle, x: Float) {
+        val mode = wm.fvColor.get()
+        tinted = mode != WaterMarkModule.FvColor.JULIA || colorCheck
+        left = if (tinted) s.paint(mode.paint, x) else -1
+        right = if (tinted) s.paint(mode.paint, x + size) else -1
+        lastColor = if (tinted) s.paint(mode.paint, x + size / 2.0f) else JuliaIcon.PINK
+    }
 
     override fun draw(d: IslandDraw, s: IslandStyle, x: Float, cy: Float) {
         measure(d, s)
-        val cF = color(s, x + widthF / 2.0f)
-        val cV = color(s, x + widthF + widthV / 2.0f)
-        lastColor = cF
+        colors(s, x)
+        if (colorCheck) {
+            d.roundRect(x, cy - size / 2.0f, size, size, size * 0.24f, lastColor)
+            return
+        }
+        val sheet = JuliaIcon.sheet(pixels) ?: return
+        half = size / 2.0f
+        centerX = d.snapX(x) + half
+        centerY = d.snapY(cy - half) + half
+        focal = 4.9f * s.font
+        turn(0.0f, 0.0f, 0.0f)
         val t = time()
-        when (if (colorCheck) Effect.NONE else effect.get()) {
-            Effect.SPIN -> solid(d, s, x, cy, (t % 6.0 / 6.0 * Math.PI * 2.0).toFloat(), -0.18f, cF, cV)
-            Effect.SWING -> solid(d, s, x, cy, 0.62f * Math.sin(t * Math.PI * 2.0 / 4.0).toFloat(), -0.14f, cF, cV)
+        when (effect.get()) {
+            Effect.SPIN -> solid(d, s, sheet, (t % 6.0 / 6.0 * Math.PI * 2.0).toFloat(), -0.18f)
+            Effect.SWING -> solid(d, s, sheet, 0.62f * sin(t * Math.PI * 2.0 / 4.0).toFloat(), -0.14f)
             Effect.FLIP -> {
                 val phase = t % 4.0
-                val flip = if (phase < 0.8) {
-                    (Easing.inOutCubic((phase / 0.8).toFloat()).toDouble() * Math.PI * 2.0).toFloat()
-                } else 0.0f
-                solid(d, s, x, cy, 0.34f, -0.14f + flip, cF, cV)
+                val flip = if (phase < 0.8) (Easing.inOutCubic((phase / 0.8).toFloat()) * Math.PI * 2.0).toFloat() else 0.0f
+                solid(d, s, sheet, 0.34f, -0.14f + flip)
             }
-            Effect.TILT -> solid(d, s, x, cy, 0.38f, -0.16f, cF, cV)
-            Effect.WAVE -> wave(d, s, x, cy, t, cF, cV)
-            Effect.PULSE -> pulse(d, s, x, cy, t, cF, cV)
-            Effect.NEON -> neon(d, s, x, cy, t, cF, cV)
-            Effect.GLITCH -> glitch(d, s, x, cy, t, cF, cV)
-            Effect.NONE -> plain(d, s, x, cy, cF, cV)
+            Effect.TILT -> solid(d, s, sheet, 0.38f, -0.16f)
+            Effect.WAVE -> {
+                centerY -= size * 0.07f * sin(t * Math.PI * 2.0 / 1.5).toFloat()
+                turn(0.13f * sin(t * Math.PI * 2.0 / 3.0).toFloat(), 0.0f, 0.0f)
+                icon(d, sheet)
+            }
+            Effect.PULSE -> {
+                val beat = 0.5f + 0.5f * sin(t * Math.PI * 2.0 / 2.2).toFloat()
+                shine(d, s.font * 3.4f, 0.16f + 0.24f * beat)
+                half *= 1.0f + 0.08f * beat
+                icon(d, sheet)
+            }
+            Effect.NEON -> neon(d, s, sheet, t)
+            Effect.GLITCH -> glitch(d, s, sheet, t)
+            Effect.NONE -> icon(d, sheet)
         }
     }
 
-    private fun plain(d: IslandDraw, s: IslandStyle, x: Float, cy: Float, cF: Int, cV: Int) {
-        val top = d.heavyMiddleTop(s.font, cy)
-        d.heavyGlyph(s.font, 'Z', x, top, cF)
-        d.heavyGlyph(s.font, 'V', x + widthF, top, cV)
+    private fun turn(roll: Float, yaw: Float, pitch: Float) {
+        rollCos = cos(roll)
+        rollSin = sin(roll)
+        yawCos = cos(yaw)
+        yawSin = sin(yaw)
+        pitchCos = cos(pitch)
+        pitchSin = sin(pitch)
+        layer = 0.0f
     }
 
-    private fun pen(i: Int): Float = if (i == 0) 0.0f else widthF
+    private fun project(fx: Float, fy: Float) {
+        val px = fx * half
+        val py = fy * half
+        val lx = px * rollCos - py * rollSin
+        val ly = px * rollSin + py * rollCos
+        val x = lx * yawCos + layer * yawSin
+        val z = -lx * yawSin + layer * yawCos
+        val y = ly * pitchCos - z * pitchSin
+        val near = ly * pitchSin + z * pitchCos
+        val k = focal / max(focal * 0.25f, focal - near)
+        atX = centerX + x * k
+        atY = centerY + y * k
+    }
 
-    private fun letter(
-        d: IslandDraw, s: IslandStyle, i: Int, x: Float, baseline: Float, k: Float,
-        px: Float, py: Float, dx: Float, dy: Float, color: Int
+    private fun cell(
+        d: IslandDraw, sheet: JuliaIcon.Sheet, cell: Int, from: Int, to: Int, parts: Int,
+        top: Float = 0.0f, bottom: Float = 1.0f, slip: Float = 0.0f
     ) {
-        if (!d.heavyGlyphBox(s.font, LETTERS[i], box)) return
-        val x0 = px + (x + pen(i) + box[0] - px) * k + dx
-        val x1 = px + (x + pen(i) + box[2] - px) * k + dx
-        val y0 = py + (baseline + box[1] - py) * k + dy
-        val y1 = py + (baseline + box[3] - py) * k + dy
-        d.heavyQuad(s.font, LETTERS[i], 0.0f, 1.0f, x0, y0, x1, y0, x1, y1, x0, y1, color)
+        val reach = 1.0f + sheet.margin * 2.0f
+        val backX = yawCos < 0.0f
+        val backY = pitchCos < 0.0f
+        for (r in 0 until parts) {
+            val v0 = top + (bottom - top) * r / parts
+            val v1 = top + (bottom - top) * (r + 1) / parts
+            val y0 = (if (backY) 1.0f - v0 * 2.0f else v0 * 2.0f - 1.0f) * reach
+            val y1 = (if (backY) 1.0f - v1 * 2.0f else v1 * 2.0f - 1.0f) * reach
+            for (c in 0 until parts) {
+                val u0 = c.toFloat() / parts
+                val u1 = (c + 1).toFloat() / parts
+                val x0 = (if (backX) 1.0f - u0 * 2.0f else u0 * 2.0f - 1.0f) * reach
+                val x1 = (if (backX) 1.0f - u1 * 2.0f else u1 * 2.0f - 1.0f) * reach
+                project(x0, y0)
+                val ax = atX + slip
+                val ay = atY
+                project(x1, y0)
+                val bx = atX + slip
+                val by = atY
+                project(x1, y1)
+                val cx = atX + slip
+                val cy = atY
+                project(x0, y1)
+                d.tile(
+                    ax, ay, bx, by, cx, cy, atX + slip, atY, sheet.u(cell, u0), sheet.v(cell, v0), sheet.u(cell, u1), sheet.v(cell, v1),
+                    if (from == to) from else ColorUtil.lerp(from, to, u0), if (from == to) to else ColorUtil.lerp(from, to, u1)
+                )
+            }
+        }
     }
 
-    private fun solid(d: IslandDraw, s: IslandStyle, x: Float, cy: Float, yaw: Float, pitch: Float, cF: Int, cV: Int) {
-        val k = s.font / 13.0f
-        val thick = depth.getFloat() * k
-        val baseline = d.heavyMiddleTop(s.font, cy) + d.heavyAscent(s.font)
-        val ox = x + (widthF + widthV) / 2.0f
-        val layers = Math.max(4, Math.min(28, Math.ceil((thick * d.pixelsPerUnit() / 0.8f).toDouble()).toInt() + 1))
-        val cosY = Math.cos(yaw.toDouble()).toFloat()
-        val sinY = Math.sin(yaw.toDouble()).toFloat()
-        val cosP = Math.cos(pitch.toDouble()).toFloat()
-        val sinP = Math.sin(pitch.toDouble()).toFloat()
-        val focal = 4.9f * s.font
-        val frontNearest = cosY * cosP >= 0.0f
+    private fun face(d: IslandDraw, sheet: JuliaIcon.Sheet, parts: Int, light: Float, top: Float = 0.0f, bottom: Float = 1.0f, slip: Float = 0.0f) {
+        val phase = JuliaIcon.phase(time())
+        val a = if (light >= 1.0f) left else ColorUtil.shade(left, light)
+        val b = if (light >= 1.0f) right else ColorUtil.shade(right, light)
+        val mix = (phase - floor(phase)).toFloat()
+        cell(d, sheet, JuliaIcon.frame(phase, tinted, false), a, b, parts, top, bottom, slip)
+        cell(d, sheet, JuliaIcon.frame(phase, tinted, true), ColorUtil.mulAlpha(a, mix), ColorUtil.mulAlpha(b, mix), parts, top, bottom, slip)
+        val ink = if (light >= 1.0f) letterColor() else ColorUtil.shade(letterColor(), light)
+        cell(d, sheet, if (tinted) JuliaIconArt.PLAIN else JuliaIconArt.LETTER, ink, ink, parts, top, bottom, slip)
+    }
+
+    private fun letterColor(): Int = if (tinted && ColorUtil.luminance(lastColor) > 0.62f) DARK else -1
+
+    private fun icon(d: IslandDraw, sheet: JuliaIcon.Sheet) {
+        d.openTiles()
+        face(d, sheet, 1, 1.0f)
+        d.closeTiles(sheet.texture)
+    }
+
+    private fun solid(d: IslandDraw, s: IslandStyle, sheet: JuliaIcon.Sheet, yaw: Float, pitch: Float) {
+        turn(0.0f, yaw, pitch)
+        val thick = depth.getFloat() * s.font / 13.0f
+        val layers = max(4, min(28, Math.ceil((thick * d.pixelsPerUnit() / 0.8f).toDouble()).toInt() + 1))
+        val facing = yawCos * pitchCos
+        val from = if (tinted) left else JuliaIcon.PINK
+        val to = if (tinted) right else JuliaIcon.VIOLET
+        d.openTiles()
         for (n in 0 until layers) {
-            val layer = if (frontNearest) layers - 1 - n else n
-            val z = thick / 2.0f - thick * layer.toFloat() / (layers.toFloat() - 1.0f)
-            val face = n == layers - 1
-            val shade = 1.0f - ((n.toFloat() + 1.0f) / layers.toFloat())
-            for (i in 0 until 2) {
-                val base = if (i == 0) cF else cV
-                val color = if (face) base else ColorUtil.lerp(ColorUtil.shade(base, 0.74f), ColorUtil.shade(base, 0.4f), shade)
-                slab(d, s, i, x, baseline, ox, cy, z, cosY, sinY, cosP, sinP, focal, color)
+            val depth = thick * (n / (layers - 1.0f) - 0.5f)
+            layer = if (facing >= 0.0f) depth else -depth
+            if (n == layers - 1) {
+                face(d, sheet, 4, 0.80f + 0.20f * abs(facing))
+            } else {
+                val shade = 0.40f + 0.34f * n / (layers - 1.0f)
+                cell(d, sheet, JuliaIconArt.TILE, ColorUtil.shade(from, shade), ColorUtil.shade(to, shade), 1)
             }
         }
+        d.closeTiles(sheet.texture)
     }
 
-    private fun slab(
-        d: IslandDraw, s: IslandStyle, i: Int, x: Float, baseline: Float, ox: Float, oy: Float, z: Float,
-        cosY: Float, sinY: Float, cosP: Float, sinP: Float, focal: Float, color: Int
-    ) {
-        if (!d.heavyGlyphBox(s.font, LETTERS[i], box)) return
-        val lx0 = x + pen(i) + box[0] - ox
-        val lx1 = x + pen(i) + box[2] - ox
-        val ly0 = baseline + box[1] - oy
-        val ly1 = baseline + box[3] - oy
-        for (j in 0 until STRIPS) {
-            val f0 = j.toFloat() / 3.0f
-            val f1 = (j + 1).toFloat() / 3.0f
-            val a = lx0 + (lx1 - lx0) * f0
-            val b = lx0 + (lx1 - lx0) * f1
-            project(a, ly0, z, cosY, sinY, cosP, sinP, focal)
-            val tlx = ox + projected[0]
-            val tly = oy + projected[1]
-            project(b, ly0, z, cosY, sinY, cosP, sinP, focal)
-            val trx = ox + projected[0]
-            val try0 = oy + projected[1]
-            project(b, ly1, z, cosY, sinY, cosP, sinP, focal)
-            val brx = ox + projected[0]
-            val bry = oy + projected[1]
-            project(a, ly1, z, cosY, sinY, cosP, sinP, focal)
-            val blx = ox + projected[0]
-            val bly = oy + projected[1]
-            d.heavyQuad(s.font, LETTERS[i], f0, f1, tlx, tly, trx, try0, brx, bry, blx, bly, color)
-        }
+    private fun shine(d: IslandDraw, size: Float, alpha: Float) {
+        val a = if (tinted) left else JuliaIcon.PINK
+        val b = if (tinted) right else JuliaIcon.VIOLET
+        d.glow(centerX - half * 0.45f, centerY, size, ColorUtil.withAlpha(a, alpha))
+        d.glow(centerX + half * 0.45f, centerY, size, ColorUtil.withAlpha(b, alpha))
     }
 
-    private fun project(lx: Float, ly: Float, z: Float, cosY: Float, sinY: Float, cosP: Float, sinP: Float, focal: Float) {
-        val x1 = lx * cosY + z * sinY
-        val z1 = -lx * sinY + z * cosY
-        val y2 = ly * cosP - z1 * sinP
-        val z2 = ly * sinP + z1 * cosP
-        val k = focal / Math.max(focal * 0.25f, focal - z2)
-        projected[0] = x1 * k
-        projected[1] = y2 * k
-    }
-
-    private fun wave(d: IslandDraw, s: IslandStyle, x: Float, cy: Float, t: Double, cF: Int, cV: Int) {
-        val baseline = d.heavyMiddleTop(s.font, cy) + d.heavyAscent(s.font)
-        val amp = 0.13f * s.font
-        for (i in 0 until 2) {
-            val dy = -amp * Math.sin(t * Math.PI * 2.0 / 1.5 - i.toDouble() * 1.15).toFloat()
-            letter(d, s, i, x, baseline, 1.0f, 0.0f, 0.0f, 0.0f, dy, if (i == 0) cF else cV)
-        }
-    }
-
-    private fun pulse(d: IslandDraw, s: IslandStyle, x: Float, cy: Float, t: Double, cF: Int, cV: Int) {
-        val beat = 0.5f + 0.5f * Math.sin(t * Math.PI * 2.0 / 2.2).toFloat()
-        val k = 1.0f + 0.08f * beat
-        val cx = x + (widthF + widthV) / 2.0f
-        val glowA = 0.14f + 0.22f * beat
-        d.glow(x + widthF / 2.0f, cy, s.font * 2.4f * k, ColorUtil.withAlpha(cF, glowA))
-        d.glow(x + widthF + widthV / 2.0f, cy, s.font * 2.4f * k, ColorUtil.withAlpha(cV, glowA))
-        val baseline = d.heavyMiddleTop(s.font, cy) + d.heavyAscent(s.font)
-        for (i in 0 until 2) {
-            letter(d, s, i, x, baseline, k, cx, cy, 0.0f, 0.0f, if (i == 0) cF else cV)
-        }
-    }
-
-    private fun neon(d: IslandDraw, s: IslandStyle, x: Float, cy: Float, t: Double, cF: Int, cV: Int) {
-        val burst = Math.floor(t / 4.5).toLong()
-        val phase = t - burst.toDouble() * 4.5
+    private fun neon(d: IslandDraw, s: IslandStyle, sheet: JuliaIcon.Sheet, t: Double) {
+        val burst = floor(t / 4.5).toLong()
+        val phase = t - burst * 4.5
         var on = 1.0f
         for (k in 0 until 3) {
-            val at = 0.15 + hash(burst * 7L + k.toLong()).toDouble() * 0.9
-            val len = 0.04 + hash(burst * 13L + k.toLong()).toDouble() * 0.07
-            if (!(phase >= at) || !(phase < at + len)) continue
-            on = 0.28f
+            val at = 0.15 + hash(burst * 7L + k) * 0.9
+            if (phase >= at && phase < at + 0.04 + hash(burst * 13L + k) * 0.07) on = 0.28f
         }
-        val top = d.heavyMiddleTop(s.font, cy)
-        for (i in 0 until 2) {
-            val c = if (i == 0) cF else cV
-            val lx = x + pen(i) + (if (i == 0) widthF else widthV) / 2.0f
-            d.glow(lx, cy, s.font * 3.2f, ColorUtil.withAlpha(c, 0.34f * on))
-            d.glow(lx, cy, s.font * 1.7f, ColorUtil.withAlpha(c, 0.3f * on))
-            val core = ColorUtil.withAlpha(ColorUtil.lerp(c, -1, 0.3f * on), 0.45f + 0.55f * on)
-            d.heavyGlyph(s.font, LETTERS[i], x + pen(i), top, core)
-        }
+        shine(d, s.font * 3.4f, 0.30f * on)
+        val from = if (tinted) left else JuliaIcon.PINK
+        val to = if (tinted) right else NEON
+        val lit = 0.35f + 0.65f * on
+        d.openTiles()
+        cell(d, sheet, JuliaIconArt.TILE, ColorUtil.shade(from, 0.17f), ColorUtil.shade(to, 0.17f), 1)
+        cell(d, sheet, JuliaIconArt.RIM, ColorUtil.withAlpha(from, lit), ColorUtil.withAlpha(to, lit), 1)
+        val core = ColorUtil.withAlpha(ColorUtil.lerp(from, -1, 0.72f * on), lit)
+        cell(d, sheet, JuliaIconArt.PLAIN, core, core, 1)
+        d.closeTiles(sheet.texture)
+        d.glow(centerX, centerY, size * 1.25f, ColorUtil.withAlpha(from, 0.30f * on))
     }
 
-    private fun glitch(d: IslandDraw, s: IslandStyle, x: Float, cy: Float, t: Double, cF: Int, cV: Int) {
-        val burst = Math.floor(t / 2.8).toLong()
-        val phase = t - burst.toDouble() * 2.8
-        val top = d.heavyMiddleTop(s.font, cy)
+    private fun glitch(d: IslandDraw, s: IslandStyle, sheet: JuliaIcon.Sheet, t: Double) {
+        val burst = floor(t / 2.8).toLong()
+        val phase = t - burst * 2.8
         if (phase > 0.3) {
-            plain(d, s, x, cy, cF, cV)
+            icon(d, sheet)
             return
         }
         val step = burst * 16L + (phase / 0.05).toLong()
         val k = s.font / 13.0f
         val split = (0.8f + 1.4f * hash(step * 3L)) * k
-        val lh = d.heavyLineHeight(s.font)
-        for (i in 0 until 2) {
-            val px = x + pen(i)
-            d.heavyGlyph(s.font, LETTERS[i], px - split, top, ColorUtil.withAlpha(GLITCH_RED, 0.7f))
-            d.heavyGlyph(s.font, LETTERS[i], px + split, top, ColorUtil.withAlpha(GLITCH_CYAN, 0.7f))
-            val c = if (i == 0) cF else cV
-            for (band in 0 until 3) {
-                val b0 = top + lh * band.toFloat() / 3.0f
-                val b1 = top + lh * (band + 1).toFloat() / 3.0f
-                val slip = (hash(step * 5L + band.toLong() * 17L + i.toLong()) - 0.5f) * 3.2f * k
-                d.heavyGlyphClipped(s.font, LETTERS[i], px + slip, top, c, b0, b1)
-            }
+        d.openTiles()
+        cell(d, sheet, JuliaIconArt.TILE, RED, RED, 1, slip = -split)
+        cell(d, sheet, JuliaIconArt.TILE, CYAN, CYAN, 1, slip = split)
+        for (band in 0 until 3) {
+            face(d, sheet, 1, 1.0f, band / 3.0f, (band + 1) / 3.0f, (hash(step * 5L + band * 17L) - 0.5f) * 3.6f * k)
         }
+        d.closeTiles(sheet.texture)
     }
 
     override fun hit(mx: Float, my: Float, x: Float, cy: Float, s: IslandStyle, hit: Hit): Boolean {
-        hit.set(this, x - s.pad, cy - s.height / 2.0f, widthF + widthV + s.pad * 2.0f, s.height, 0, "Julia", false)
+        hit.set(this, x - lead(s), cy - s.height / 2.0f, lead(s) + size + s.pad, s.height, 0, "Julia", false)
         return true
     }
 
     enum class Effect(private val label: String, private val details: String) : Displayable {
-        NONE("None", "Plain letters"),
-        SPIN("3D Spin", "Solid 3D letters turning slowly"),
-        SWING("3D Swing", "Solid 3D letters rocking from side to side"),
-        FLIP("3D Flip", "Solid 3D letters that flip over now and then"),
-        TILT("3D Tilt", "Solid 3D letters at a slight angle, standing still"),
-        WAVE("Wave", "The letters bob up and down in turn"),
-        PULSE("Pulse", "The letters breathe, with a soft glow"),
+        NONE("None", "Only the silk moves"),
+        SPIN("3D Spin", "A solid 3D tile turning slowly"),
+        SWING("3D Swing", "A solid 3D tile rocking from side to side"),
+        FLIP("3D Flip", "A solid 3D tile that flips over now and then"),
+        TILT("3D Tilt", "A solid 3D tile at a slight angle, standing still"),
+        WAVE("Wave", "It rocks like a boat on calm water"),
+        PULSE("Pulse", "It breathes, with a soft glow"),
         NEON("Neon", "A glowing sign that flickers now and then"),
-        GLITCH("Glitch", "Now and then the letters glitch: a color split and shifted slices");
+        GLITCH("Glitch", "Now and then it glitches: a color split and shifted slices");
 
         override fun displayName(): String = label
 
@@ -264,16 +296,15 @@ internal class FvItem(wm: WaterMarkModule) : IslandItem(wm, "fv", "ZV", "The mod
 
         @JvmName("is3d")
         internal fun is3d(): Boolean = this == SPIN || this == SWING || this == FLIP || this == TILT
-
-        @JvmName("moves")
-        internal fun moves(): Boolean = this != NONE && this != TILT
     }
 
     companion object {
-        private val LETTERS = charArrayOf('Z', 'V')
-        private const val STRIPS = 3
-        private const val GLITCH_RED = -50325
-        private const val GLITCH_CYAN = -13244673
+        private const val SHARE = 0.69f
+        private const val LEAD = 0.3f
+        private const val DARK = 0xFF24112E.toInt()
+        private const val NEON = 0xFFB07BFF.toInt()
+        private const val RED = 0xB2FF3B6B.toInt()
+        private const val CYAN = 0xB235E6FF.toInt()
         @JvmField var colorCheck = false
 
         private fun hash(n: Long): Float {

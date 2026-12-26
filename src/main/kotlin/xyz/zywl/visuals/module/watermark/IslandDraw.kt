@@ -33,6 +33,7 @@ internal class IslandDraw {
     private val uploader = WorldVertexBufferUploader()
     private val rects = WorldRenderer(2048)
     private val icons = WorldRenderer(2048)
+    private val tiles = WorldRenderer(4096)
     private var rectsOpen = false
     private var iconsOpen = false
     private val texts = Array(TEXT_SLOTS) { WorldRenderer(4096) }
@@ -263,6 +264,38 @@ internal class IslandDraw {
         val u0 = IslandIcons.u0(icon)
         val v0 = IslandIcons.v0(icon)
         quad(icons, true, x, y, x + size, y + size, u0, v0, u0 + IslandIcons.du(), v0 + IslandIcons.dv(), color)
+    }
+
+    @JvmName("snapX")
+    internal fun snapX(x: Float): Float = if (scale == 1.0f) (Math.round((ox + x * u) * Ui.px) / Ui.px - ox) / u else x
+
+    @JvmName("snapY")
+    internal fun snapY(y: Float): Float = if (scale == 1.0f) (Math.round((oy + y * u) * Ui.px) / Ui.px - oy) / u else y
+
+    @JvmName("openTiles")
+    internal fun openTiles() {
+        tiles.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR)
+    }
+
+    @JvmName("tile")
+    internal fun tile(
+        x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float,
+        u0: Float, v0: Float, u1: Float, v1: Float, left: Int, right: Int
+    ) {
+        val l = fade(left, outer)
+        val r = fade(right, outer)
+        vertex(tiles.pos(X(x3).toDouble(), Y(y3).toDouble(), 0.0).tex(u0.toDouble(), v1.toDouble()), l)
+        vertex(tiles.pos(X(x2).toDouble(), Y(y2).toDouble(), 0.0).tex(u1.toDouble(), v1.toDouble()), r)
+        vertex(tiles.pos(X(x1).toDouble(), Y(y1).toDouble(), 0.0).tex(u1.toDouble(), v0.toDouble()), r)
+        vertex(tiles.pos(X(x0).toDouble(), Y(y0).toDouble(), 0.0).tex(u0.toDouble(), v0.toDouble()), l)
+    }
+
+    @JvmName("closeTiles")
+    internal fun closeTiles(texture: Int) {
+        GlStateManager.enableTexture2D()
+        GlStateManager.bindTexture(texture)
+        tiles.finishDrawing()
+        uploader.draw(tiles)
     }
 
     @JvmName("pixels")

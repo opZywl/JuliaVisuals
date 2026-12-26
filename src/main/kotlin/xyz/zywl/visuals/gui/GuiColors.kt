@@ -141,8 +141,8 @@ class GuiColors private constructor(viewH: Float) : Popover() {
                 floatArrayOf(cx - 1.0f, cy - 1.0f, 2.0f, 2.0f)
             }
             6 -> {
-                val fw = Ui.widthHeavy("ZV", 9.6f)
-                Ui.textMiddleHeavy("ZV", cx - fw / 2.0f, cy, 9.6f, a)
+                val fw = Ui.widthHeavy("Julia", 9.6f)
+                Ui.textMiddleHeavy("Julia", cx - fw / 2.0f, cy, 9.6f, a)
                 floatArrayOf(cx - fw / 2.0f, cy - 4.5f, fw, 9.0f)
             }
             7 -> {
@@ -193,7 +193,7 @@ class GuiColors private constructor(viewH: Float) : Popover() {
         val colors = wm.fvColorForCheck()
         expected[ISLAND] = colors[0]
         val caption = if (colors[1] == 1) "the island's accent " else "set to another color "
-        Ui.textMiddle("Island ZV  ·  $caption${hex(colors[0])}", tx + 7.0f, ty + 9.0f, 7.4f, Theme.TEXT_DIM, false)
+        Ui.textMiddle("Island icon  ·  $caption${hex(colors[0])}", tx + 7.0f, ty + 9.0f, 7.4f, Theme.TEXT_DIM, false)
         result(ISLAND, tx, ty + islandH - 9.0f, tw)
     }
 
@@ -304,8 +304,8 @@ class GuiColors private constructor(viewH: Float) : Popover() {
         private const val COMPARE = 13
         private const val ROWS = 3
         private val NAMES = arrayOf(
-            "Switch", "ON pill", "Slider fill", "Selected chip", "Selected tab", "Heading dot", "ZV", "Accent text", "Section tab",
-            "Tab dot", "Island switch", "Weapon Style", "Style tag", "Compare line", "New pill", "Island ZV"
+            "Switch", "ON pill", "Slider fill", "Selected chip", "Selected tab", "Heading dot", "Bold text", "Accent text", "Section tab",
+            "Tab dot", "Island switch", "Weapon Style", "Style tag", "Compare line", "New pill", "Island icon"
         )
         private val TABS = arrayOf("One", "Two")
         private var pending = false

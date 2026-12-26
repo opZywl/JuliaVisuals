@@ -558,6 +558,8 @@ object Ui {
             return
         }
         val c = fade(color)
+        Textures.ensureLoaded()
+        GlStateManager.enableTexture2D()
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE)
         GlStateManager.bindTexture(Textures.GLOW)
         val masked = beginTextured()

@@ -7,6 +7,7 @@
 
 package xyz.zywl.visuals.module.watermark
 
+import xyz.zywl.visuals.gui.JuliaIcon
 import xyz.zywl.visuals.gui.MenuNav
 import xyz.zywl.visuals.gui.Theme
 import xyz.zywl.visuals.gui.Ui
@@ -119,7 +120,7 @@ internal class ModuleListWidget(private val wm: WaterMarkModule) : Widget(), Sea
         val textColor = if (on) Theme.TEXT else Theme.TEXT_DIM
         val rowIcon = item.iconChoice?.get() ?: item.listIcon
         when {
-            item === wm.fv -> Ui.textMiddleHeavy("ZV", ix, hy, 9.6f, accent or -0x1000000)
+            item === wm.fv -> JuliaIcon.draw(ix - 1.0f, hy - 7.0f, 14.0f)
             rowIcon != null -> {
                 val s = 12.0f
                 Ui.image(
@@ -131,7 +132,7 @@ internal class ModuleListWidget(private val wm: WaterMarkModule) : Widget(), Sea
             else -> Ui.textMiddle("Aa", ix - 0.5f, hy, 8.4f, if (on) accent else Theme.TEXT_MUTED, true)
         }
         val nx = ix + INDENT - 6.0f
-        val name = if (item === wm.fv) "Julia" else item.name
+        val name = item.name
         Ui.textMiddle(name, nx, hy, 10.0f, textColor, false)
         val note = note(item)
         val noteX = nx + Ui.width(name, 10.0f) + 8.0f
@@ -236,7 +237,7 @@ internal class ModuleListWidget(private val wm: WaterMarkModule) : Widget(), Sea
 
     override fun searchItems(out: SearchList.Items) {
         for (item in allItems()) {
-            if (item === wm.fv) out.item(item, "Julia", item.description, "ZV")
+            if (item === wm.fv) out.item(item, item.name, item.description, "logo", "icon")
             else out.item(item, item.name, item.description)
         }
     }

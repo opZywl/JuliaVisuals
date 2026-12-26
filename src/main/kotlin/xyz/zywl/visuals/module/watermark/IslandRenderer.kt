@@ -473,9 +473,9 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         s.colors(Core.instance!!.theme.get(), wm.accentNow(time), wm.opacity.getFloat(), dt)
         s.palette(wm.accent, wm.gradientsAcross(), time)
         val presenceRate = 3.0f / (0.22f / speed)
-        val fv: IslandItem = wm.fv
+        val fv = wm.fv
         fv.frame(dt, d, s)
-        fvBlock = s.pad + fv.measure(d, s) + s.pad
+        fvBlock = fv.lead(s) + fv.measure(d, s) + s.pad
         val gear: IslandItem = wm.gear
         val gearWanted = wm.isShown(gear)
         gear.frame(dt, d, s)
@@ -793,7 +793,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         val mX = x + s.endPad + fvBlock
         if (bar > 0.002f) {
             d.setAlpha(bar)
-            (wm.fv as IslandItem).draw(d, s, x + s.endPad + s.pad, c)
+            wm.fv.draw(d, s, x + s.endPad + wm.fv.lead(s), c)
             d.pushWindow(mX, mX + middleW, 6.0f)
             val e = Easing.inOutSine(mix)
             oldLayer?.let { drawLayer(it, mX, c, bar * (1.0f - e), 1.0f - 0.08f * e, false) }
@@ -1007,7 +1007,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         }
         if (panelShowing()) return panel.hit(mx, my, s, h)
         if (grow.value > 0.02f || barFade < 0.98f) return false
-        if (mx < middleX) return (wm.fv as IslandItem).hit(mx, my, pillX + s.endPad + s.pad, cy, s, h)
+        if (mx < middleX) return wm.fv.hit(mx, my, pillX + s.endPad + wm.fv.lead(s), cy, s, h)
         val gear: IslandItem = wm.gear
         if (mx >= gearX && gear.blockW > 0.0f) return gear.hit(mx, my, gearX + s.pad, cy, s, h)
         if (layer === SETTINGS) return settings.hit(mx, my, layerX, cy, s, h)
@@ -1172,8 +1172,8 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
     }
 
     fun fvBoxForCheck(): FloatArray {
-        val fx = pillX + s.endPad + s.pad
-        val fw = (wm.fv as IslandItem).measure(d, s)
+        val fx = pillX + s.endPad + wm.fv.lead(s)
+        val fw = wm.fv.measure(d, s)
         val half = s.font * 0.42f
         return floatArrayOf(d.X(fx), d.Y(cy - half), d.L(fw), d.L(half * 2.0f))
     }

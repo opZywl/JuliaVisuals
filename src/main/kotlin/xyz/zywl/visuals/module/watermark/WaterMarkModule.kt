@@ -7,6 +7,7 @@
 
 package xyz.zywl.visuals.module.watermark
 
+import com.google.gson.JsonObject
 import java.io.File
 import java.io.IOException
 import java.util.Collections
@@ -147,9 +148,9 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         this.shadow = BooleanSetting("shadow", "Shadow", "A soft shadow under the island.", true)
         this.icons = BooleanSetting("icons", "Icons", "Small icons before the values (each module can pick its own, or none).", true)
         this.separators = BooleanSetting("separators", "Separators", "Thin lines between the modules.", true)
-        this.fvColor = ModeSetting<FvColor>("fvColor", "ZV Color", "The color of the initials.", FvColor::class.java, FvColor.ACCENT)
+        this.fvColor = ModeSetting<FvColor>("logoColor", "Icon Color", "The colors of the Julia icon.", FvColor::class.java, FvColor.JULIA)
         this.fontSize = SliderSetting("fontSize", "Font Size", "Text size (at 1080p and scale 1\u00d7; the island grows with it).", 10.0, 18.0, 13.0, 0.5)
-        this.accent = ColorSetting("accent", "Accent", "The island's accent: ZV, icons and highlights.", ColorSetting.Mode.STATIC, -7635713, -45096, 1.0).skipSetAll()
+        this.accent = ColorSetting("accent", "Accent", "The island's accent: icons and highlights.", ColorSetting.Mode.STATIC, -7635713, -45096, 1.0).skipSetAll()
         this.gradients = ModeSetting<GradientSpread>("gradients", "Gradient Colors", "How a gradient or chroma accent or Global Color spreads over the island.", GradientSpread::class.java, GradientSpread.SAME)
         this.glint = BooleanSetting("glint", "Glint", "A tilted shine sweeps across the island every few seconds.", false)
         this.glintEvery = SliderSetting("glintEvery", "Every", "Seconds from one glint to the next.", 1.5, 30.0, 6.0, 0.5).unit(" s")
@@ -368,6 +369,15 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         return this.all
     }
 
+    override fun afterLoad(json: JsonObject?): Boolean {
+        if (json == null || json.has(this.fvColor.id) || !json.has(OLD_LOGO_COLOR)) return false
+        val old = json[OLD_LOGO_COLOR]
+        val kept = if (old.isJsonPrimitive) FvColor.values().firstOrNull { it.name == old.asString } else null
+        if (kept == null || kept === FvColor.ACCENT) return false
+        this.fvColor.set(kept)
+        return true
+    }
+
     override fun summary(): String {
         var n: Int = 0
         for (item: IslandItem in this.middleItems()) {
@@ -430,7 +440,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
     }
 
     fun fvColorForCheck(): IntArray {
-        return intArrayOf(this.fv.lastColor or -0x1000000, if (this.fvColor.get() === FvColor.ACCENT) 1 else 0)
+        return intArrayOf(this.fv.lastColor or -0x1000000, if (this.fvColor.get().paint === IslandStyle.Paint.ACCENT) 1 else 0)
     }
 
     fun lookAccent(time: Double): Int {
@@ -1048,6 +1058,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
     }
 
     enum class FvColor private constructor(private val displayName: String, private val description: String,  @JvmField internal val paint: IslandStyle.Paint): Displayable {
+        JULIA("Julia", "Its own peach, pink and violet", IslandStyle.Paint.ACCENT),
         ACCENT("Accent", "The island's accent color", IslandStyle.Paint.ACCENT),
         GLOBAL("Global Color", "The Global Color (static, gradient or chroma)", IslandStyle.Paint.GLOBAL),
         TEXT("Text", "The text color", IslandStyle.Paint.TEXT);
@@ -1240,6 +1251,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         internal const val GREEN: Int = -12723068
         internal const val RED: Int = -43674
         private const val MAX_QUEUED: Int = 6
+        private const val OLD_LOGO_COLOR: String = "fvColor"
         private const val SOURCE_CLICK_MS: Long = 3000L
         private val SOUND_WORDS:Array<String> = arrayOf<String>("sound", "sounds", "audio", "volume", "mute", "sfx")
 
