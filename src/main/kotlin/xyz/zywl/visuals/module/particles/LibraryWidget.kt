@@ -99,7 +99,10 @@ internal class LibraryWidget(private val module: ParticlesModule) : Widget(), Se
         }
         rowsY = ty
         if (rows() == 0) {
-            Ui.text("No images yet: import one, or drop images (PNG, JPG, GIF, BMP) into the folder and press Reload.", x, ty + 4.0f, 8.4f, Theme.TEXT_MUTED)
+            val lines = messageLines("No images yet: import one, or drop images (PNG, JPG, GIF, BMP) into the folder and press Reload.")
+            for (i in lines.indices) {
+                Ui.text(lines[i], x, ty + 4.0f + i.toFloat() * MESSAGE_LINE, MESSAGE_SIZE, Theme.TEXT_MUTED)
+            }
             return
         }
         hoverRow = null
