@@ -169,7 +169,7 @@ internal class WebSchema {
             t.addProperty("enabledKey", WebKeys.key(m, switch))
             t.addProperty("enabledByDefault", switch.default)
         }
-        findStyles(own, m.settings.filter { it.owner === mini })
+        findStyles(own, m.settings.filter { it.livesIn(mini) })
         val done = LinkedHashSet<LayoutPage>()
         addPage(own, layout, page, null, done)
         addUnlinked(own, layout, page, done)

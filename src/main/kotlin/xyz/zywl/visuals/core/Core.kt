@@ -22,6 +22,8 @@ import xyz.zywl.visuals.gui.ZywlScreen
 import xyz.zywl.visuals.hook.Bridge
 import xyz.zywl.visuals.hook.Install
 import xyz.zywl.visuals.module.ambience.AmbienceModule
+import xyz.zywl.visuals.module.cosmetics.CosmeticHooks
+import xyz.zywl.visuals.module.cosmetics.CosmeticsModule
 import xyz.zywl.visuals.module.glow.GlowModule
 import xyz.zywl.visuals.module.hit.HitEffectModule
 import xyz.zywl.visuals.module.kill.KillEffectsModule
@@ -177,6 +179,7 @@ class Core {
         modules.register(MotionBlurModule())
         modules.register(WaterMarkModule().also { waterMark = it })
         modules.register(UiModule().also { ui = it })
+        modules.register(CosmeticsModule().also { CosmeticHooks.attach(it) })
         modules.register(MiscModule())
     }
 

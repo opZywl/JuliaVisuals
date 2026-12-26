@@ -122,7 +122,7 @@ object SectionLayouts {
             for (setting in all) {
                 if (placed.containsKey(setting) || !eligible.containsKey(setting) ||
                     parentOf.containsKey(setting) || !setting.showInMenu() && !rule.pattern.byId() ||
-                    (if (rule.styleScoped) setting.owner !== rule.style else stylePlan != null && setting.owner != null)
+                    (if (rule.styleScoped) !setting.livesIn(rule.style) else stylePlan != null && setting.owner != null)
                 ) continue
                 if (!rule.pattern.matches(setting)) continue
                 rule.matched.add(setting)
@@ -151,7 +151,7 @@ object SectionLayouts {
         for (setting in layout.unplanned) {
             var page = section
             for (candidate in layout.pages) {
-                if (candidate.tab != null && candidate.tab === setting.owner) page = candidate
+                if (candidate.tab != null && setting.livesIn(candidate.tab)) page = candidate
             }
             addTree(layout, advancedOf(page), setting, 0, null, childrenOf)
         }

@@ -106,11 +106,27 @@ object MenuIcons {
                     Ui.circle(cx + r * knobs[i], y, t * 1.7f, c)
                 }
             }
+            "cosmetics" -> {
+                for (side in intArrayOf(1, -1)) {
+                    val last = WING.size / 2 - 1
+                    for (i in 0 until last) {
+                        Ui.line(
+                            cx + side * r * WING[i * 2], cy + r * WING[i * 2 + 1],
+                            cx + side * r * WING[i * 2 + 2], cy + r * WING[i * 2 + 3], t, true, c,
+                        )
+                    }
+                }
+            }
             else -> {
                 Ui.circle(cx, cy, r * 0.45f, c)
             }
         }
     }
+
+    private val WING = floatArrayOf(
+        0.14f, 0.62f, 0.14f, 0.1f, 0.3f, -0.3f, 0.6f, -0.62f, 1.0f, -0.78f, 0.98f, -0.4f, 0.72f, -0.12f,
+        0.76f, 0.14f, 0.46f, 0.32f, 0.42f, 0.56f, 0.14f, 0.62f,
+    )
 
     private fun sparkle(cx: Float, cy: Float, r: Float, t: Float, c: Int) {
         Ui.line(cx, cy - r, cx, cy + r, t, true, c)

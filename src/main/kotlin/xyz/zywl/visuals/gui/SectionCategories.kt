@@ -12,12 +12,13 @@ import xyz.zywl.visuals.module.Module
 @JvmSuppressWildcards
 object SectionCategories {
     @JvmField
-    val NAMES = arrayOf("Combat", "Items", "World", "HUD", "Other")
+    val NAMES = arrayOf("Combat", "Items", "Player", "World", "HUD", "Other")
 
     @JvmStatic
     fun of(module: Module): String = when (module.id) {
         "target_aura", "hit_effect", "kill_effects", "landing_impact", "trails", "particles" -> "Combat"
         "weapons", "glow" -> "Items"
+        "cosmetics" -> "Player"
         "ambience", "dynamic_skies", "motion_blur" -> "World"
         "watermark", "ui" -> "HUD"
         else -> "Other"

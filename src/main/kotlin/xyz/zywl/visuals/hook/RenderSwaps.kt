@@ -26,6 +26,7 @@ import net.minecraft.client.renderer.entity.RenderManager
 import net.minecraft.client.renderer.entity.RenderPlayer
 import net.minecraft.client.renderer.entity.RendererLivingEntity
 import net.minecraft.client.renderer.entity.layers.LayerArmorBase
+import net.minecraft.client.renderer.entity.layers.LayerCape
 import net.minecraft.client.renderer.entity.layers.LayerCustomHead
 import net.minecraft.client.renderer.entity.layers.LayerHeldItem
 import net.minecraft.client.renderer.entity.layers.LayerRenderer
@@ -43,6 +44,8 @@ import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
 import org.lwjgl.opengl.GL11
 import xyz.zywl.visuals.core.Core
+import xyz.zywl.visuals.module.cosmetics.CosmeticHooks
+import xyz.zywl.visuals.module.cosmetics.CosmeticLayer
 import xyz.zywl.visuals.module.kill.KillHooks
 import xyz.zywl.visuals.module.misc.MiscHooks
 import xyz.zywl.visuals.module.ui.UiHooks
@@ -50,7 +53,8 @@ import xyz.zywl.visuals.module.weapons.WeaponHooks
 
 object RenderSwaps {
     internal val PLAYER_HOOKS = arrayOf("hideShadow", "nametag", "nametagSneak", "nametagOwn")
-    internal val LAYER_HOOKS = arrayOf("hideArmor", "hideHead", "heldItem", "heldItemEnd")
+    internal val LAYER_HOOKS = arrayOf("hideArmor", "hideHead", "heldItem", "heldItemEnd", "hideCape")
+    internal val COSMETIC_HOOKS = arrayOf("cosmetics")
     internal val MODEL_HOOKS = arrayOf("armPose", "armorPose")
     internal val FIRST_PERSON_HOOKS = arrayOf("firstPerson", "firstPersonEnd")
     internal val ICON_HOOKS = arrayOf("icon", "iconPlain")
@@ -59,6 +63,7 @@ object RenderSwaps {
     private const val LAYER_ARMOR = 1
     private const val LAYER_HEAD = 2
     private const val LAYER_HELD = 3
+    private const val LAYER_CAPE = 4
     private const val ARMOR_SLOTS = 4
     private val MC_RENDER_ITEM: Field? = Hooks.field(Minecraft::class.java, "renderItem", "field_175621_X")
     private val MC_ITEM_RENDERER: Field? = Hooks.field(Minecraft::class.java, "itemRenderer", "field_175620_Y")
@@ -116,6 +121,7 @@ object RenderSwaps {
         UNDO.clear()
         Hooks.off(*PLAYER_HOOKS)
         Hooks.off(*LAYER_HOOKS)
+        Hooks.off(*COSMETIC_HOOKS)
         Hooks.off(*MODEL_HOOKS)
         Hooks.off(*FIRST_PERSON_HOOKS)
         Hooks.off(*ICON_HOOKS)
@@ -285,6 +291,7 @@ object RenderSwaps {
                 rebindLayers(f, old, f)
             }
             installPlayerModels(f)
+            installCosmetics(f)
             UNDO.add {
                 val cur = skinMap[key]
                 if (cur === f) {
@@ -300,6 +307,15 @@ object RenderSwaps {
         if (any) {
             Hooks.on(*PLAYER_HOOKS)
         }
+    }
+
+    private fun installCosmetics(r: RenderPlayer) {
+        val list = layers(r) ?: return
+        list.removeAll { it is CosmeticLayer }
+        val layer = CosmeticLayer(r)
+        list.add(layer)
+        Hooks.on(*COSMETIC_HOOKS)
+        UNDO.add { list.remove(layer) }
     }
 
     private fun installPlayerModels(r: RendererLivingEntity<*>) {
@@ -371,6 +387,7 @@ object RenderSwaps {
                     is LayerArmorBase<*> -> LAYER_ARMOR
                     is LayerCustomHead -> LAYER_HEAD
                     is LayerHeldItem -> LAYER_HELD
+                    is LayerCape -> LAYER_CAPE
                     else -> 0
                 }
                 if (kind == 0) {
@@ -591,6 +608,13 @@ object RenderSwaps {
                 }
                 inner.doRenderLayer(entity, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale)
                 WeaponHooks.heldItemEnd(model, entity)
+                return
+            }
+            if (kind == LAYER_CAPE) {
+                if (CosmeticHooks.hidesCape(entity)) {
+                    return
+                }
+                inner.doRenderLayer(entity, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale)
                 return
             }
             val player = entity as? EntityPlayer

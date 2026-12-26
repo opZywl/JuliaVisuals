@@ -13,12 +13,14 @@ import net.minecraft.client.model.ModelPlayer
 import net.minecraft.client.renderer.GlStateManager
 import net.minecraft.client.renderer.OpenGlHelper
 import net.minecraft.client.renderer.RenderHelper
+import net.minecraft.util.MathHelper
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 import org.lwjgl.util.glu.Project
 import xyz.zywl.visuals.core.Core
 import xyz.zywl.visuals.fx.FxFrame
 import xyz.zywl.visuals.module.Module
+import xyz.zywl.visuals.module.PreviewStage
 import xyz.zywl.visuals.module.misc.skins.SkinHooks
 import xyz.zywl.visuals.render.Camera
 import xyz.zywl.visuals.render.Easing
@@ -29,7 +31,12 @@ import xyz.zywl.visuals.render.Vfx
 
 internal class PreviewRenderer {
     private var yaw = 28.0f
-    private var pitch = 12.0f
+    private var pitch = PITCH
+    private var distance = DISTANCE
+    private var focus = FOCUS_Y
+    private var stage: PreviewStage? = null
+    private var stageTime = 0.0
+    private var settling = false
     private var idle = 10.0f
     private var time = 0.0f
     private var dragging = false
@@ -58,6 +65,7 @@ internal class PreviewRenderer {
         lastX = mx
         lastY = my
         idle = 0.0f
+        settling = false
     }
 
     fun endDrag(): Boolean {
@@ -71,10 +79,8 @@ internal class PreviewRenderer {
     fun render(module: Module, x: Float, y: Float, w: Float, h: Float, dt: Float) {
         val mc = Minecraft.getMinecraft()
         time += dt
-        if (!dragging) {
-            idle += dt
-            yaw += dt * 14.0f * Easing.smoothstep(1.5f, 3.5f, idle)
-        }
+        if (!dragging) idle += dt
+        follow(module.previewStage, dt)
         val vx = Math.round(x * Ui.px)
         val vw = Math.round(w * Ui.px)
         val vh = Math.round(h * Ui.px)
@@ -97,10 +103,10 @@ internal class PreviewRenderer {
         GlStateManager.matrixMode(GL11.GL_MODELVIEW)
         GlStateManager.pushMatrix()
         GlStateManager.loadIdentity()
-        GlStateManager.translate(0.0f, 0.0f, -DISTANCE)
+        GlStateManager.translate(0.0f, 0.0f, -distance)
         GlStateManager.rotate(pitch, 1.0f, 0.0f, 0.0f)
         GlStateManager.rotate(yaw, 0.0f, 1.0f, 0.0f)
-        GlStateManager.translate((-module.previewFocusX).toFloat(), -FOCUS_Y, (-module.previewFocusZ).toFloat())
+        GlStateManager.translate((-module.previewFocusX).toFloat(), -focus, (-module.previewFocusZ).toFloat())
         GlStateManager.enableDepth()
         GlStateManager.depthMask(true)
         GlStateManager.depthFunc(GL11.GL_LEQUAL)
@@ -135,6 +141,28 @@ internal class PreviewRenderer {
             GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT)
             Ui.popScissor()
         }
+    }
+
+    private fun follow(wanted: PreviewStage?, dt: Float) {
+        if (wanted !== stage) {
+            if (wanted == null) settling = true
+            if (wanted != null && stage == null) stageTime = 0.0
+            stage = wanted
+            idle = Math.max(idle, SETTLED)
+        }
+        distance = Easing.approach(distance, wanted?.distance ?: DISTANCE, STAGE_RATE, dt)
+        focus = Easing.approach(focus, wanted?.focus ?: FOCUS_Y, STAGE_RATE, dt)
+        if (wanted == null) {
+            if (settling) pitch = Easing.approach(pitch, PITCH, STAGE_RATE, dt)
+            if (!dragging) yaw += dt * 14.0f * Easing.smoothstep(1.5f, 3.5f, idle)
+            return
+        }
+        stageTime += dt
+        val pull = if (dragging) 0.0f else Easing.smoothstep(2.0f, SETTLED, idle)
+        if (pull <= 0.0f) return
+        val away = MathHelper.wrapAngleTo180_float(wanted.yawAt(stageTime) - yaw)
+        yaw += away - Easing.approach(away, 0.0f, STAGE_RATE * pull, dt)
+        pitch = Easing.approach(pitch, wanted.pitch, STAGE_RATE * pull, dt)
     }
 
     private fun reportOnce(module: Module, error: Throwable) {
@@ -215,6 +243,9 @@ internal class PreviewRenderer {
         const val DISTANCE = 7.2f
         const val FOV = 30.0f
         const val FOCUS_Y = 1.3f
+        const val PITCH = 12.0f
+        const val STAGE_RATE = 5.0f
+        const val SETTLED = 4.0f
         val VIEWPORT = BufferUtils.createIntBuffer(16)
 
         fun pose(m: ModelPlayer, ageInTicks: Float) {

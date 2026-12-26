@@ -319,12 +319,12 @@ internal class SettingsView(private val wm: WaterMarkModule) {
         private const val MODULES = "Modules"
         private val IDS = arrayOf(
             "target_aura", "hit_effect", "kill_effects", "landing_impact", "trails", "weapons",
-            "glow", "particles", "ambience", "dynamic_skies", "motion_blur", "ui"
+            "glow", "cosmetics", "particles", "ambience", "dynamic_skies", "motion_blur", "ui"
         )
-        private val SHORT = arrayOf("Aura", "Hit", "Kills", "Landing", "Trails", "Weapons", "Glow", "Particles", "Ambience", "Sky", "Blur", "UI")
+        private val SHORT = arrayOf("Aura", "Hit", "Kills", "Landing", "Trails", "Weapons", "Glow", "Cosmetics", "Particles", "Ambience", "Sky", "Blur", "UI")
         private val ICONS = arrayOf(
             IslandIcons.Icon.AURA, IslandIcons.Icon.HIT, IslandIcons.Icon.SKULL, IslandIcons.Icon.LANDING, IslandIcons.Icon.TRAIL, IslandIcons.Icon.SWORD,
-            IslandIcons.Icon.GLOW, IslandIcons.Icon.PARTICLES, IslandIcons.Icon.WIND, IslandIcons.Icon.SKY, IslandIcons.Icon.MOTION, IslandIcons.Icon.UI
+            IslandIcons.Icon.GLOW, IslandIcons.Icon.WINGS, IslandIcons.Icon.PARTICLES, IslandIcons.Icon.WIND, IslandIcons.Icon.SKY, IslandIcons.Icon.MOTION, IslandIcons.Icon.UI
         )
         private val STYLES = Theme.Style.values()
         private val ANCHORS = WaterMarkModule.Anchor.values()

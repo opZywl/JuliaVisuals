@@ -2903,8 +2903,6 @@ class ZywlScreen(parent: GuiScreen?) : GuiScreen() {
     fun globalResultsForTest(): List<String> = globalSearch!!.describeForTest()
     fun globalResultForTest(page: String?): FloatArray? = globalSearch!!.resultForTest(page)
 
-    // checkShow(GuiCheck.Page) is intentionally omitted: it includes a foreign module preview branch.
-
     fun checkScroll(): FloatArray {
         val b = checkBar()
         return if (b == null) floatArrayOf(0.0f, listH, 0.0f) else floatArrayOf(b.max(), listH, b.scroll)
@@ -3777,9 +3775,15 @@ class ZywlScreen(parent: GuiScreen?) : GuiScreen() {
         if (tests == null) return right
         val h = 16f
         val size = 7.6f
+        val count = minOf(tests.size, previewTests.size)
+        var letters = 0f
+        for (i in 0 until count) letters += Ui.width(tests[i], size)
+        val tight = letters + count * 16f + (count - 1) * 5f > bw - 16f
+        val pad = if (tight) 5f else 8f
+        val gap = if (tight) 3f else 5f
         var x = right
-        for (i in minOf(tests.size, previewTests.size) - 1 downTo 0) {
-            val w = Ui.width(tests[i], size) + 16f
+        for (i in count - 1 downTo 0) {
+            val w = Ui.width(tests[i], size) + pad * 2f
             val y = by + 7f
             x -= w
             val over = inside(mouseX, mouseY, x, y, w, h)
@@ -3792,12 +3796,12 @@ class ZywlScreen(parent: GuiScreen?) : GuiScreen() {
             } else {
                 Ui.outline(x, y, w, h, h / 2f, 0.8f, 0x33FFFFFF)
             }
-            Ui.textMiddle(tests[i], x + 8f, y + h / 2f, size, -920584, false)
+            Ui.textMiddle(tests[i], x + pad, y + h / 2f, size, -920584, false)
             if (over) currentModule.getPreviewTestTooltip(i)?.let { frameTooltip = it }
             previewTests[previewTestCount++] = floatArrayOf(x, y, w, h, i.toFloat())
-            x -= 5f
+            x -= gap
         }
-        return x + 5f
+        return x + gap
     }
 
     private fun select(m: Module) {
@@ -4915,7 +4919,7 @@ class ZywlScreen(parent: GuiScreen?) : GuiScreen() {
 
     private fun resetTab(tab: LayoutPage) {
         for (s in this.module!!.settings) {
-            if (s.owner !== tab.tab || s === tab.tab!!.switch || !s.isSaved || s.isPersonal) continue
+            if (!s.livesIn(tab.tab) || s === tab.tab!!.switch || !s.isSaved || s.isPersonal) continue
             s.reset()
         }
         this.module!!.restartPreview()

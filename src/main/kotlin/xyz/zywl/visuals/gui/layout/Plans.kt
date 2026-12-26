@@ -24,6 +24,7 @@ internal object Plans {
         "watermark" -> waterMark()
         "ui" -> ui()
         "misc" -> misc()
+        "cosmetics" -> cosmetics()
         else -> null
     }
 
@@ -53,6 +54,31 @@ internal object Plans {
         p.tab("armor", "Hide armor", "Hide pieces of armor, yours and other players'. Only the look: the armor still counts.").headerless().main().add("armor.enabled", "armor", "armor.heads", "*")
         p.tab("hurt", "Hurtcam", "How much the camera shakes and tilts when you take damage.").headerless().main().add("hurt.enabled", "hurtShake", "*")
         p.data("armor.me.*", "the Hide Armor grid's cells (yours)").data("armor.others.*", "the Hide Armor grid's cells (other players')")
+        return p
+    }
+
+    @JvmStatic
+    private fun cosmetics(): Plan {
+        val p = Plan()
+        val tabs = arrayOf(
+            arrayOf("wings", "Wings", "Wings on your back: they beat, open as you fall and fold as you sneak. Only you see them."),
+            arrayOf("glasses", "Glasses", "Glasses on your face, with light that crosses the lenses. Only you see them."),
+            arrayOf("halos", "Halos", "Halos, crowns, horns and more on your head. Only you see them."),
+            arrayOf("capes", "Capes", "Capes with real cloth that moves with you. Only you see them."),
+        )
+        for ((id, name, about) in tabs) {
+            val tab = p.tab(id, name, about)
+            tab.main().add("$id.enabled", "$id.style")
+            tab.colors().add("*:color", "$id.signatureColors", "*.material", "*.finish")
+            tab.size().add("$id.size", "$id.width", "$id.spread", "$id.height", "$id.tilt")
+            tab.motion().add("$id.speed", "$id.strength", "$id.wind", "$id.reflection", "$id.reflectionSpeed", "$id.slide")
+            tab.options().add("$id.glow", "*")
+        }
+        val shared = p.tab("shared", "Shared", "Shared by everything you wear: how it moves, the light it takes and where it shows.")
+        shared.main().add("reacts", "loose")
+        shared.`when`().add("inventory", "hideCape")
+        shared.advanced().add("matchLighting", "minBrightness", "*")
+        p.notSwitch("*.style")
         return p
     }
 

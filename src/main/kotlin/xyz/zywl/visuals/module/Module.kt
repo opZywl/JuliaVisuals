@@ -194,6 +194,9 @@ abstract class Module protected constructor(val id: String, val name: String, va
     open val previewFocusZ: Double
         get() = 0.0
 
+    open val previewStage: PreviewStage?
+        get() = null
+
     open fun showsPreviewMannequin(): Boolean = true
 
     open fun hasTestAction(): Boolean = false

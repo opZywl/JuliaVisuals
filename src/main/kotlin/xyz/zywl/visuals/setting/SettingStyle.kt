@@ -8,6 +8,9 @@
 package xyz.zywl.visuals.setting
 
 interface SettingStyle {
+    val tab: SettingStyle?
+        get() = null
+
     fun styleName(): String
 
     fun isShown(): Boolean

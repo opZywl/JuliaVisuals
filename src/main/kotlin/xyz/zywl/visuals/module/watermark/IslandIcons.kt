@@ -20,6 +20,7 @@ import java.awt.geom.GeneralPath
 import java.awt.geom.Line2D
 import java.awt.geom.Path2D
 import java.awt.geom.QuadCurve2D
+import java.awt.geom.Rectangle2D
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import java.io.IOException
@@ -808,6 +809,63 @@ object IslandIcons {
                 a.add(Area(stroke(7.0f).createStrokedShape(QuadCurve2D.Float(18.0f, 88.0f, 44.0f, 80.0f, 62.0f, 54.0f))))
                 g.fill(a)
             }
+            Icon.WINGS -> {
+                val wing = Path2D.Float()
+                wing.moveTo(69.0, 98.0)
+                wing.curveTo(66.0, 58.0, 82.0, 32.0, 121.0, 20.0)
+                wing.curveTo(123.0, 40.0, 118.0, 52.0, 106.0, 57.0)
+                wing.curveTo(108.0, 72.0, 102.0, 80.0, 90.0, 82.0)
+                wing.curveTo(89.0, 93.0, 82.0, 100.0, 69.0, 98.0)
+                wing.closePath()
+                val feathers = Path2D.Float()
+                feathers.moveTo(106.0, 57.0)
+                feathers.curveTo(98.0, 58.0, 92.0, 60.0, 86.0, 66.0)
+                feathers.moveTo(90.0, 82.0)
+                feathers.curveTo(86.0, 82.0, 82.0, 83.0, 79.0, 86.0)
+                val a = Area(wing)
+                a.subtract(Area(stroke(6.0f).createStrokedShape(feathers)))
+                g.fill(a)
+                g.fill(AffineTransform(-1.0f, 0.0f, 0.0f, 1.0f, 128.0f, 0.0f).createTransformedShape(a))
+            }
+            Icon.GLASSES -> {
+                val a = Area(RoundRectangle2D.Float(8.0f, 40.0f, 112.0f, 14.0f, 10.0f, 10.0f))
+                for (x in floatArrayOf(14.0f, 70.0f)) {
+                    a.add(Area(RoundRectangle2D.Float(x, 40.0f, 44.0f, 48.0f, 34.0f, 34.0f)))
+                    a.add(Area(Rectangle2D.Float(x, 44.0f, 44.0f, 20.0f)))
+                }
+                for (x in floatArrayOf(14.0f, 70.0f)) {
+                    a.subtract(Area(stroke(5.0f).createStrokedShape(Line2D.Float(x + 13.0f, 74.0f, x + 25.0f, 56.0f))))
+                    a.subtract(Area(stroke(5.0f).createStrokedShape(Line2D.Float(x + 24.0f, 74.0f, x + 32.0f, 62.0f))))
+                }
+                g.fill(a)
+            }
+            Icon.HALO -> {
+                g.setStroke(stroke(11.0f))
+                g.draw(Ellipse2D.Float(20.0f, 18.0f, 88.0f, 32.0f))
+                g.fill(Ellipse2D.Float(40.0f, 62.0f, 48.0f, 48.0f))
+            }
+            Icon.CAPE -> {
+                val cape = Path2D.Float()
+                cape.moveTo(44.0, 30.0)
+                cape.quadTo(64.0, 42.0, 84.0, 30.0)
+                cape.curveTo(92.0, 58.0, 102.0, 82.0, 116.0, 106.0)
+                cape.quadTo(102.0, 98.0, 90.0, 110.0)
+                cape.quadTo(76.0, 98.0, 64.0, 110.0)
+                cape.quadTo(52.0, 98.0, 38.0, 110.0)
+                cape.quadTo(26.0, 98.0, 12.0, 106.0)
+                cape.curveTo(26.0, 82.0, 36.0, 58.0, 44.0, 30.0)
+                cape.closePath()
+                val folds = Path2D.Float()
+                folds.moveTo(56.0, 54.0)
+                folds.quadTo(52.0, 76.0, 44.0, 92.0)
+                folds.moveTo(72.0, 54.0)
+                folds.quadTo(76.0, 76.0, 84.0, 92.0)
+                val a = Area(cape)
+                a.subtract(Area(stroke(5.0f).createStrokedShape(folds)))
+                a.add(Area(Ellipse2D.Float(35.0f, 16.0f, 19.0f, 19.0f)))
+                a.add(Area(Ellipse2D.Float(74.0f, 16.0f, 19.0f, 19.0f)))
+                g.fill(a)
+            }
         }
     }
 
@@ -975,6 +1033,10 @@ object IslandIcons {
         PALETTE,
         LIST,
         MOTION,
-        TRAIL
+        TRAIL,
+        WINGS,
+        GLASSES,
+        HALO,
+        CAPE
     }
 }

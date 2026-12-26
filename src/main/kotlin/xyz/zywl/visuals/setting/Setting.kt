@@ -93,6 +93,11 @@ abstract class Setting protected constructor(val id: String, val name: String, v
         return self()
     }
 
+    fun livesIn(place: SettingStyle?): Boolean {
+        val style = owner
+        return style === place || style != null && style.tab === place && place != null
+    }
+
     fun <S : Setting> ownedBy(style: SettingStyle?): S {
         owner = style
         return self()
