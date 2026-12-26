@@ -1,7 +1,7 @@
 <div align="center">
 <img src="docs/assets/julia-banner.svg" alt="Julia: uma espada em pixel art acende o nome do projeto, ao lado de um slime com um anel de luz" width="100%">
 <h3>Efeitos visuais e personalização para Minecraft 1.8.9.</h3>
-<p>Céus animados, armas 3D, rastros e um HUD do seu jeito. Só a sua tela muda.</p>
+<p>Céus animados, armas 3D, asas, rastros e um HUD do seu jeito. Só a sua tela muda.</p>
 
 <a href="https://github.com/opZywl/JuliaVisuals/actions/workflows/build.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/opZywl/JuliaVisuals/build.yml?branch=main&label=build&color=a78bfa&style=flat-square&labelColor=0b0e17" alt="Build"></a>
 <img src="https://img.shields.io/badge/Minecraft-1.8.9-a78bfa?style=flat-square&labelColor=0b0e17" alt="Minecraft 1.8.9">
@@ -45,10 +45,17 @@ Cada seção é independente. Ligue só o que gostar: uma mira limpa e mais nada
 </tr>
 </table>
 
+<p align="center">
+<img src="docs/assets/clip-cosmetics.webp" alt="A página Cosmetics do menu: asas, óculos, auréolas e capas escolhidos em cards, em um jogador visto na prévia ao vivo" width="100%">
+</p>
+
+31 asas, 15 óculos, 14 auréolas e 13 capas para o seu personagem. Tudo se move com você: as asas se abrem quando você voa e se fecham quando você agacha, e os óculos escorregam pelo nariz.
+
 | Seção | O que faz |
 |---|---|
 | Dynamic Skies | Céus animados no lugar do céu do jogo |
 | Weapons | Armas 3D no lugar de espadas, arcos ou qualquer item. Importa `.obj`, `.bbmodel`, `.json` e `.vox` |
+| Cosmetics | Asas, óculos, auréolas e capas animadas no seu personagem. Só você vê |
 | Trails | Fitas, cometas, pegadas e outros rastros que seguem você |
 | Landing Impact | Um efeito no chão onde você cai ou pula |
 | Hit Effect | 24 efeitos nos jogadores que você acerta |
@@ -100,7 +107,7 @@ O menu é em inglês.
 flowchart TD
   A[.jar do Julia] -- pasta mods --> B[Forge 1.8.9]
   A -- ZAVZ --> C[Lunar Client 1.8.9]
-  B --> D[14 seções<br>em Kotlin]
+  B --> D[15 seções<br>em Kotlin]
   C --> D
   D --> E[Shaders GLSL<br>céus, brilho, vidro, desfoque]
   D --> F[Menu e HUD]
@@ -109,7 +116,7 @@ flowchart TD
 
 - **Um arquivo só:** Forge e Lunar Client carregam o mesmo `.jar`, que já traz a biblioteca do Kotlin.
 - **Só no cliente:** o mod desenha na sua tela. Ele não abre conexão com a internet nem envia nada próprio ao servidor.
-- **Shaders:** os céus, o brilho, os painéis de vidro e o desfoque rodam na placa de vídeo, em 114 arquivos GLSL.
+- **Shaders:** os céus, o brilho, os painéis de vidro e o desfoque rodam na placa de vídeo, em 116 arquivos GLSL.
 - **Seus ajustes:** tudo fica em `%USERPROFILE%\.zywl\visuals`, fora da pasta do jogo. O arquivo novo é escrito por inteiro antes de substituir o antigo, então uma queda do jogo não apaga a sua configuração.
 
 ## Desenvolvimento

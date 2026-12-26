@@ -9,13 +9,14 @@ Discord: [discord.gg/3XRFGeqEYD](https://discord.gg/3XRFGeqEYD)
 ## Fun Facts
 Counted from the source tree.
 
-- **705** Kotlin files
-- **114** shader files (46 `.fsh`, 42 `.glsl`, 26 `.vsh`)
+- **821** Kotlin files
+- **116** shader files (47 `.fsh`, 42 `.glsl`, 27 `.vsh`)
 - **111** sound files, all `.ogg`
 - **836** weapon asset files (617 `.png`, 111 `.json`, 108 `.obj`)
-- **14** sections
+- **15** sections
+- **73** cosmetics (31 wings, 15 glasses, 14 halos, 13 capes)
 
-## The 14 sections
+## The 15 sections
 1. Target Aura
 2. Hit Effect
 3. Kill Effects
@@ -24,9 +25,10 @@ Counted from the source tree.
 6. Weapons
 7. Glow
 8. Particles
-9. Ambience
-10. Dynamic Skies
-11. Motion Blur
-12. WaterMark
-13. UI
-14. Misc
+9. Cosmetics
+10. Ambience
+11. Dynamic Skies
+12. Motion Blur
+13. WaterMark
+14. UI
+15. Misc

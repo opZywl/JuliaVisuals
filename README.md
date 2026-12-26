@@ -1,7 +1,7 @@
 <div align="center">
 <img src="docs/assets/julia-banner.svg" alt="Julia: a pixel art sword lights up the project name, next to a slime with a ring of light" width="100%">
 <h3>Visual effects and customization for Minecraft 1.8.9.</h3>
-<p>Animated skies, 3D weapons, trails and a HUD of your own. Only your screen changes.</p>
+<p>Animated skies, 3D weapons, wings, trails and a HUD of your own. Only your screen changes.</p>
 
 <a href="https://github.com/opZywl/JuliaVisuals/actions/workflows/build.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/opZywl/JuliaVisuals/build.yml?branch=main&label=build&color=a78bfa&style=flat-square&labelColor=0b0e17" alt="Build"></a>
 <img src="https://img.shields.io/badge/Minecraft-1.8.9-a78bfa?style=flat-square&labelColor=0b0e17" alt="Minecraft 1.8.9">
@@ -45,10 +45,17 @@ It works like a set of independent sections. Turn on only the ones you like: a c
 </tr>
 </table>
 
+<p align="center">
+<img src="docs/assets/clip-cosmetics.webp" alt="The Cosmetics page of the menu: wings, glasses, halos and capes picked from cards, on a player seen in the live preview" width="100%">
+</p>
+
+31 wings, 15 glasses, 14 halos and 13 capes for your own player. They move with you: the wings spread when you fly and fold when you sneak, and the glasses slide down your nose.
+
 | Section | What it does |
 |---|---|
 | Dynamic Skies | Animated skies that replace the vanilla one |
 | Weapons | 3D weapons in place of swords, bows or any item. Imports `.obj`, `.bbmodel`, `.json` and `.vox` |
+| Cosmetics | Animated wings, glasses, halos and capes on your own player. Only you see them |
 | Trails | Ribbons, comets, footprints and other trails that follow you as you move |
 | Landing Impact | An effect on the ground where you land or jump |
 | Hit Effect | 24 effects on the players you hit |
@@ -98,7 +105,7 @@ cd JuliaVisuals
 flowchart TD
   A[Julia .jar] -- mods folder --> B[Forge 1.8.9]
   A -- ZAVZ --> C[Lunar Client 1.8.9]
-  B --> D[14 sections<br>in Kotlin]
+  B --> D[15 sections<br>in Kotlin]
   C --> D
   D --> E[GLSL shaders<br>skies, glow, glass, blur]
   D --> F[Menu and HUD]
@@ -107,7 +114,7 @@ flowchart TD
 
 - **One file:** Forge and Lunar Client load the same `.jar`, with the Kotlin library already inside.
 - **Client only:** the mod draws on your screen. It opens no internet connection and sends nothing of its own to the server.
-- **Shaders:** the skies, the glow, the glass panels and the motion blur run on the graphics card, in 114 GLSL files.
+- **Shaders:** the skies, the glow, the glass panels and the motion blur run on the graphics card, in 116 GLSL files.
 - **Your settings:** everything is saved in `%USERPROFILE%\.zywl\visuals`, outside the game folder. A new file is written completely before it replaces the old one, so a crash doesn't erase your setup.
 
 ## Development
