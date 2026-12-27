@@ -5,20 +5,19 @@
  * Reference: https://lucas-lima.xyz
  */
 
-package xyz.zywl.visuals.module.cosmetics
+package xyz.zywl.visuals.gui.widget
 
 import xyz.zywl.visuals.gui.Density
 import xyz.zywl.visuals.gui.Theme
 import xyz.zywl.visuals.gui.Ui
 import xyz.zywl.visuals.gui.search.SearchList
-import xyz.zywl.visuals.gui.widget.Widget
 import xyz.zywl.visuals.render.ColorUtil
 import xyz.zywl.visuals.render.Easing
 import xyz.zywl.visuals.sound.ModSounds
 import xyz.zywl.visuals.sound.Sfx
 
-internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E>) : Widget(), SearchList {
-    private val values = slot.picker.values
+internal class StyleCardsWidget(private val cards: StyleCards) : Widget(), SearchList {
+    private val values = cards.values
     private val cardHover = FloatArray(values.size)
     private val cells = IntArray(values.size)
     private val onScreen = ArrayList<Int>()
@@ -52,7 +51,7 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
     }
 
     override val isVisible: Boolean
-        get() = slot.picker.isVisible
+        get() = cards.isVisible
 
     private fun tileX(place: Int): Float = x + (place % columns()) * (tileW() + GAP)
 
@@ -72,7 +71,7 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
         val dense = Density.dense()
         val tw = tileW()
         val th = tileH()
-        val at = placeOf(slot.picker.index)
+        val at = placeOf(cards.picked)
         if (at >= 0) {
             val targetX = tileX(at)
             val targetY = tileY(at) - y
@@ -89,13 +88,13 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
         }
         val hovered = under(mx, my)
         for (i in values.indices) cardHover[i] = Easing.approach(cardHover[i], if (i == hovered) 1.0f else 0.0f, 16.0f, dt)
-        val atlas = slot.module.previews().drawCards(slot, onScreen, Math.max(16, Math.round(iw * Ui.px)), Math.max(16, Math.round(ih * Ui.px)), cells)
+        val atlas = cards.draw(onScreen, Math.max(16, Math.round(iw * Ui.px)), Math.max(16, Math.round(ih * Ui.px)), cells)
         if (dense) renderList(accent, at, atlas) else renderTiles(accent, at, atlas)
     }
 
     private fun picture(atlas: Int, i: Int, px: Float, py: Float, pw: Float, ph: Float, radius: Float) {
         if (atlas > 0 && cells[i] >= 0) {
-            slot.module.previews().cellUv(cells[i], uv)
+            cards.cellUv(cells[i], uv)
             Ui.roundedImage(atlas, px, py, pw, ph, radius, uv[0], uv[1], uv[2], uv[3], -1)
         } else {
             Ui.gradientV(px, py, pw, ph, radius, STAGE_TOP, STAGE_HORIZON)
@@ -107,7 +106,7 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
         val tw = tileW()
         val th = tileH()
         if (at >= 0) Ui.glow(selX + tw / 2.0f, y + selY + th / 2.0f, tw * 1.35f, ColorUtil.withAlpha(accent, 0.24f))
-        val picked = slot.picker.index
+        val picked = cards.picked
         for (place in 0 until count()) {
             val i = valueAt(place)
             val tx = tileX(place)
@@ -116,7 +115,7 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
             if (cardHover[i] > 0.01f) Ui.roundRect(tx, ty, tw, th, RADIUS, ColorUtil.withAlpha(-1, 0.07f * cardHover[i]))
             val shadeTop = ty + th * 0.56f
             Ui.gradientV(tx, shadeTop, tw, ty + th - shadeTop, RADIUS, 0, SHADE)
-            val dot = slot.styleAt(i).swatch()
+            val dot = cards.swatch(i)
             val ns = if (compact) 7.8f else 9.2f
             val ds = 7.0f
             val nameY = if (compact) ty + th - ns - 5.0f else ty + th - ns - ds - 8.0f
@@ -125,11 +124,11 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
             Ui.glow(dx, dy, 14.0f, ColorUtil.withAlpha(dot, if (i == picked) 0.6f else 0.35f))
             Ui.circle(dx, dy, if (compact) 2.4f else 2.8f, dot)
             Ui.textBold(
-                Ui.ellipsize(slot.title(i), ns, tw - 24.0f, true), tx + 16.0f, nameY, ns,
+                Ui.ellipsize(cards.title(i), ns, tw - 24.0f, true), tx + 16.0f, nameY, ns,
                 if (i == picked) -1 else ColorUtil.lerp(NAME, -1, cardHover[i]),
             )
             if (!compact) {
-                Ui.text(Ui.ellipsize(slot.about(i), ds, tw - 14.0f, false), tx + 7.0f, ty + th - ds - 5.0f, ds, if (i == picked) ABOUT_PICKED else ABOUT)
+                Ui.text(Ui.ellipsize(cards.about(i), ds, tw - 14.0f, false), tx + 7.0f, ty + th - ds - 5.0f, ds, if (i == picked) ABOUT_PICKED else ABOUT)
             }
             Ui.outline(tx, ty, tw, th, RADIUS, 0.8f, if (i == picked) 0 else 0x24FFFFFF)
         }
@@ -147,7 +146,7 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
             Ui.roundRect(selX, y + selY, tw, th, RADIUS, Theme.ACCENT_SOFT)
             Ui.accentOutline(selX, y + selY, tw, th, RADIUS, 1.1f, accent)
         }
-        val picked = slot.picker.index
+        val picked = cards.picked
         val pw = thumbW()
         for (place in 0 until count()) {
             val i = valueAt(place)
@@ -156,10 +155,10 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
             picture(atlas, i, cx + 3.0f, cy + 2.0f, pw, thumbH(), 3.0f)
             val dx = cx + pw + 9.0f
             val dy = cy + th / 2.0f
-            Ui.circle(dx, dy, 2.4f, slot.styleAt(i).swatch())
+            Ui.circle(dx, dy, 2.4f, cards.swatch(i))
             val ns = 7.8f
             Ui.textBold(
-                Ui.ellipsize(slot.title(i), ns, cx + tw - 6.0f - dx - 5.0f, true), dx + 5.0f, dy - ns / 2.0f - 0.5f, ns,
+                Ui.ellipsize(cards.title(i), ns, cx + tw - 6.0f - dx - 5.0f, true), dx + 5.0f, dy - ns / 2.0f - 0.5f, ns,
                 if (i == picked) Theme.TEXT else ColorUtil.lerp(Theme.TEXT_DIM, Theme.TEXT, 0.3f + 0.7f * cardHover[i]),
             )
         }
@@ -169,15 +168,14 @@ internal class CosmeticCardsWidget<E : Enum<E>>(private val slot: CosmeticSlot<E
         if (button != 0 || !contains(mx, my)) return false
         val i = under(mx, my)
         if (i < 0) return true
-        slot.wear(i)
+        cards.pick(i)
         ModSounds.gui(Sfx.SELECT)
         return true
     }
 
     override fun tooltip(mx: Float, my: Float): String? {
         val i = under(mx, my)
-        if (i < 0) return null
-        return if (i == slot.picker.index && slot.on) slot.about(i) + ". You are wearing it." else slot.about(i) + ". Click to wear it."
+        return if (i < 0) null else cards.tip(i)
     }
 
     override fun searchItems(out: SearchList.Items) {

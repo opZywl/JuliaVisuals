@@ -60,6 +60,7 @@ dependencies {
     testImplementation "com.google.code.gson:gson:2.2.4"
     testRuntimeOnly "org.apache.logging.log4j:log4j-api:2.24.1"
     testRuntimeOnly("org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209") { transitive = false }
+    testRuntimeOnly "com.ibm.icu:icu4j-core-mojang:51.2"
 }
 
 def generatedBuildInfo = layout.buildDirectory.dir("generated/sources/buildInfo/kotlin/main")
@@ -98,6 +99,8 @@ tasks.named("test", Test) {
     useJUnit()
     dependsOn tasks.named("zavzClasses")
     systemProperty "zywl.zavz.classes", sourceSets.zavz.output.classesDirs.asPath
+    inputs.files(sourceSets.main.compileClasspath)
+    systemProperty "julia.libraries", sourceSets.main.compileClasspath.asPath
 }
 
 tasks.named("processResources", ProcessResources) {

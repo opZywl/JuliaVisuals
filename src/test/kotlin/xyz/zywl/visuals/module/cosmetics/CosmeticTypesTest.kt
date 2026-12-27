@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.zywl.visuals.fx.style.OwnStyle
 import xyz.zywl.visuals.setting.ColorSetting
 
 class CosmeticTypesTest {
@@ -60,7 +61,7 @@ class CosmeticTypesTest {
     fun theMenuNeverTurnsBlackOrWhiteWithTheirColors() {
         for (type in families.values.flatten()) {
             val style = type.create()
-            assertTrue("${style.key} accent", CosmeticStyle.vivid(style.accent()) >= 0.4f)
+            assertTrue("${style.key} accent", OwnStyle.vivid(style.accent()) >= 0.4f)
         }
     }
 }
