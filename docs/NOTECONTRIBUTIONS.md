@@ -20,6 +20,9 @@ We welcome contributions, but you have to follow the following rules in order fo
 
 You can make a pull request [here](https://github.com/opZywl/JuliaVisuals/pulls).
 
+### Ownership
+Julia belongs to Zywl, with all rights reserved. By sending a contribution you accept section 3 of the [license](../LICENSE): you stay its author, and Zywl can use, change and publish it as part of Julia.
+
 ### Language and Code Quality
 Julia targets Java 8 bytecode; Gradle runs on JDK 21 or 17 and provisions the Java 8 toolchain automatically. Kotlin 2.4.21 is enabled, and its standard library is packaged into the production JAR. Run `gradlew --gradle-user-home .gradle-user-home clean build --no-daemon` (`./gradlew` on Linux/macOS). This includes the JUnit tests and production JAR verification. See [workspace setup](WORKSPACE.md) for the full requirements.
 

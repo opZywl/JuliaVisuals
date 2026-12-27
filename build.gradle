@@ -110,6 +110,13 @@ tasks.named("processResources", ProcessResources) {
     filesMatching("mcmod.info") {
         expand "version": visualVersion, "mcversion": minecraftVersion
     }
+
+    from(files("LICENSE", "THIRD_PARTY_NOTICES.md")) {
+        into "META-INF/julia"
+    }
+    from("licenses") {
+        into "META-INF/julia/licenses"
+    }
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {

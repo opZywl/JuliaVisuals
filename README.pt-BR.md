@@ -166,7 +166,11 @@ Para publicar uma versão, atualize `mod_version` no `gradle.properties` e envie
 Bugs e ideias são bem-vindos nas [issues](https://github.com/opZywl/JuliaVisuals/issues). Para enviar código, comece por [como contribuir](docs/NOTECONTRIBUTIONS.md), em inglês. Há também algumas [curiosidades](docs/FUNFACTS.md).
 
 ## Licença
-Este repositório ainda não tem um arquivo de licença, então nenhuma licença é concedida. Poder ler este código não dá permissão para usar, copiar, modificar ou compartilhar.
+Copyright © 2026 Lucas Lima (Zywl). **Todos os direitos reservados.**
+
+Você pode baixar as builds oficiais, jogar de graça e gravar ou transmitir o seu jogo. Não pode publicar, vender nem reaproveitar o Julia, ou qualquer parte dele, sem permissão por escrito. Leia a [licença completa](docs/LICENSE.pt-BR.md).
+
+As poucas partes feitas por outras pessoas, como a biblioteca do Kotlin, mantêm as próprias licenças: veja os [avisos de terceiros](THIRD_PARTY_NOTICES.md).
 
 O Julia não é um produto oficial do Minecraft e não tem vínculo com a Mojang, a Microsoft nem o Lunar Client.
 

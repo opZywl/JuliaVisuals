@@ -201,6 +201,8 @@ def verify(path, version):
             assert PREFIX + required in names, 'Missing ' + required
         for asset in ('lang/en_US.lang', 'sounds.json', 'weapons/index.json', 'shaders/gui/ui_fade.glsl'):
             assert 'assets/julia/' + asset in names, 'Missing asset ' + asset
+        for text in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses/Apache-2.0.txt', 'licenses/Boost-1.0.txt', 'licenses/ThreeTenBP-BSD-3-Clause.txt'):
+            assert 'META-INF/julia/' + text in names, 'The JAR must carry the license text ' + text
         resources = declarations(jar.read(PREFIX + 'hook/ResourceHooks$Pack.class'))[1]
         assert ('func_110590_a', '(Lnet/minecraft/util/ResourceLocation;)Ljava/io/InputStream;') in resources, 'JAR is not reobfuscated'
         versions = set()

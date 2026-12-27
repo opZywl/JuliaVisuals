@@ -1,0 +1,82 @@
+Julia License
+All rights reserved
+
+Copyright (c) 2026 Lucas Lima (Zywl)
+https://lucas-lima.xyz
+https://github.com/opZywl/JuliaVisuals
+
+In this license, "Julia" means the mod and everything in its repository and in
+its builds: the source code, shaders, 3D models, textures, sounds, animations,
+texts, pictures and videos, and also its name, logo and icon.
+
+Julia belongs to Lucas Lima (Zywl), called "the owner" here. The owner keeps
+every right that is not written below. Being able to read the code does not
+give you any other right.
+
+The few parts made by other people are listed in THIRD_PARTY_NOTICES.md. They
+keep their own licenses, and this license does not change them.
+
+
+1. What you can do
+
+   a. Download the official builds and use them to play, for free. Official
+      builds are the ones the owner publishes in the repository above and on
+      the owner's sites.
+
+   b. Record, stream and share pictures of your game with Julia turned on,
+      and earn money with them.
+
+   c. Share the link to the repository or to the owner's sites.
+
+   d. Copy, build and change the code on your own computer, only to play or to
+      prepare a contribution to the repository above.
+
+   e. Use what GitHub offers to every user in a public repository, such as
+      viewing and forking it on GitHub.
+
+
+2. What you cannot do without written permission from the owner
+
+   a. Publish, upload, send or sell Julia, whole or in part, changed or not.
+      This includes builds you made yourself.
+
+   b. Use any part of Julia in another mod, client, pack, program, site or
+      product, free or paid.
+
+   c. Say that Julia or any part of it is yours, or remove or change the
+      notices that say who made it.
+
+   d. Use the name, the logo or the icon of Julia on something that is not
+      Julia, or in a way that makes something else look official.
+
+
+3. Contributions
+
+   When you send code, art, text or any other content to the repository, you
+   confirm that you made it or have the right to send it. You stay its author,
+   and you give the owner a permanent, worldwide and free right to use, change,
+   publish and sell it as part of Julia, under this license or any other.
+
+
+4. No warranty
+
+   Julia is provided "as is", without any warranty. As far as the law allows,
+   the owner is not responsible for any damage or loss that comes from using
+   it.
+
+
+5. When these permissions end
+
+   If you break this license, your permissions end at once, and you must delete
+   your copies of Julia. The other sections stay valid.
+
+
+6. Asking for permission
+
+   Anything that is not allowed here needs written permission first. Ask the
+   owner through https://lucas-lima.xyz or by opening an issue in the
+   repository.
+
+
+This license applies to every version of Julia, including the ones published
+before this file.
