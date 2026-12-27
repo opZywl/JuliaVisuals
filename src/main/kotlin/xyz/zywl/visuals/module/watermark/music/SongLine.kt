@@ -10,9 +10,12 @@ package xyz.zywl.visuals.module.watermark.music
 import xyz.zywl.visuals.media.Song
 import xyz.zywl.visuals.module.watermark.IslandDraw
 import xyz.zywl.visuals.render.Easing
+import xyz.zywl.visuals.render.VisualOrder
 
 internal class SongLine {
     private class Words(val main: String, val rest: String) {
+        val backward = VisualOrder.startsRight(main)
+        val before = if (backward && rest.isNotEmpty()) rest.removePrefix(DOT) + DOT else ""
         var px = 0
         var mainW = 0.0f
         var width = 0.0f
@@ -99,10 +102,13 @@ internal class SongLine {
             val soft = size * 0.75f
             val pixel = 1.0f / d.pixelsPerUnit()
             val at = Math.round(moved / pixel) * pixel
-            d.pushWindow(x - soft * (1.0f - Math.min(1.0f, at / soft)), x + room, soft)
-            words(d, words, bold, size, x - at, cy, main, side)
-            val again = x - at + words.width + size * GAP
-            if (again < x + room) words(d, words, bold, size, again, cy, main, side)
+            val still = soft * (1.0f - Math.min(1.0f, at / soft))
+            val turn = words.width + size * GAP
+            val from = if (words.backward) x + room - words.width + at else x - at
+            val again = if (words.backward) from - turn else from + turn
+            d.pushWindow(if (words.backward) x else x - still, if (words.backward) x + room + still else x + room, soft)
+            words(d, words, bold, size, from, cy, main, side)
+            if (again < x + room && again + words.width > x) words(d, words, bold, size, again, cy, main, side)
             d.popWindow()
         } else {
             d.textMiddle(bold, size, fitted(d, words, bold, size, room), x, cy, main)
@@ -110,6 +116,11 @@ internal class SongLine {
     }
 
     private fun words(d: IslandDraw, words: Words, bold: Boolean, size: Float, x: Float, cy: Float, main: Int, side: Int) {
+        if (words.before.isNotEmpty()) {
+            d.textMiddle(false, size, words.before, x, cy, side)
+            d.textMiddle(bold, size, words.main, x + words.width - words.mainW, cy, main)
+            return
+        }
         d.textMiddle(bold, size, words.main, x, cy, main)
         if (words.rest.isNotEmpty()) d.textMiddle(false, size, words.rest, x + words.mainW, cy, side)
     }

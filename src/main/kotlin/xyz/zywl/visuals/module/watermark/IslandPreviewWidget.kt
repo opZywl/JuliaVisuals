@@ -11,6 +11,7 @@ import xyz.zywl.visuals.gui.Theme
 import xyz.zywl.visuals.gui.Ui
 import xyz.zywl.visuals.gui.widget.Widget
 import xyz.zywl.visuals.render.ColorUtil
+import xyz.zywl.visuals.render.VisualOrder
 
 internal class IslandPreviewWidget(private val wm: WaterMarkModule) : Widget() {
     override fun height(): Float = 78.0f
@@ -41,6 +42,6 @@ internal class IslandPreviewWidget(private val wm: WaterMarkModule) : Widget() {
 
     override fun tooltip(mx: Float, my: Float): String? {
         if (!contains(mx, my)) return null
-        return wm.island.previewTooltip() ?: "Live preview: hover and click it like the island with chat open"
+        return wm.island.previewTooltip()?.let { VisualOrder.of(it).toString() } ?: "Live preview: hover and click it like the island with chat open"
     }
 }

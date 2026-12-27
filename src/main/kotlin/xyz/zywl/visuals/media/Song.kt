@@ -52,7 +52,7 @@ class Song(
         fun tidy(text: String): String {
             val out = StringBuilder(text.length)
             for (c in text) {
-                if (Character.isSurrogate(c) || c in '\u200b'..'\u200f' || c in '\u202a'..'\u202e' || c == '\ufeff' || c == '\ufe0f') continue
+                if (Character.isSurrogate(c) || c == '\u200b' || c in '\u200d'..'\u200f' || c in '\u202a'..'\u202e' || c == '\ufeff' || c == '\ufe0f') continue
                 val space = c.isWhitespace() || Character.isISOControl(c)
                 if (!space) out.append(c) else if (out.isNotEmpty() && out[out.length - 1] != ' ') out.append(' ')
             }

@@ -9,6 +9,7 @@ package xyz.zywl.visuals.module.watermark
 
 import xyz.zywl.visuals.module.watermark.IslandIcons.Icon
 import xyz.zywl.visuals.module.watermark.IslandStyle.Paint
+import xyz.zywl.visuals.render.VisualOrder
 import xyz.zywl.visuals.setting.Displayable
 import xyz.zywl.visuals.setting.ModeSetting
 import xyz.zywl.visuals.setting.TextSetting
@@ -54,7 +55,7 @@ internal class TextItem(wm: WaterMarkModule) : IslandItem(wm, "text", "Custom Te
         }
         val top = d.middleTop(false, s.font, cy)
         var px = cursor
-        for (c in t) {
+        for (c in VisualOrder.of(t)) {
             val w = d.charWidth(false, s.font, c)
             d.glyph(false, s.font, c, px, top, s.paint(paint, px + w / 2.0f))
             px += w

@@ -55,6 +55,7 @@ class SongTest {
         assertEquals("Night Drive", Song.tidy("  Night\u200b \t\n Drive \uD83D\uDE80\ufe0f "))
         assertEquals("\u591c\u306b\u99c6\u3051\u308b", Song.tidy("\u591c\u306b\u99c6\u3051\u308b"))
         assertEquals("", Song.tidy("\u200f \u202e"))
+        assertEquals("\u0647\u200c\u0647", Song.tidy("\u0647\u200c\u0647\u200d"))
     }
 
     private companion object {

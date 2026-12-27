@@ -27,6 +27,17 @@ object VisualOrder {
         return known[key] ?: order(key).also { known[key] = it }
     }
 
+    @JvmStatic
+    fun startsRight(text: CharSequence): Boolean {
+        for (i in text.indices) {
+            when (Character.getDirectionality(text[i])) {
+                Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return false
+                Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return true
+            }
+        }
+        return false
+    }
+
     private fun turns(text: CharSequence): Boolean {
         for (i in text.indices) {
             val c = text[i]
@@ -45,9 +56,16 @@ object VisualOrder {
 
     private object Turner {
         fun turn(text: String): String {
-            val line = Bidi(ArabicShaping(SHAPE).shape(text), LEFT_FIRST)
+            var from = 0
+            var to = text.length
+            while (from < to && outer(text[from])) from++
+            while (to > from && outer(text[to - 1])) to--
+            val inner = text.substring(from, to).filterNot { it.isSurrogate() }
+            val line = Bidi(PersianForms.join(inner, ArabicShaping(SHAPE).shape(inner)), LEFT_FIRST)
             line.setReorderingMode(0)
-            return line.writeReordered(MIRROR)
+            return text.substring(0, from) + line.writeReordered(MIRROR) + text.substring(to)
         }
+
+        private fun outer(c: Char): Boolean = c == ' ' || c == '\u00b7'
     }
 }
