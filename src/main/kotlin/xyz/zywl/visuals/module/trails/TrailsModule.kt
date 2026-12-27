@@ -815,7 +815,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
 
     internal fun shotTint(own: Int): Int = when {
         shotColor.get() == ShotColor.ITEM -> own
-        standsIn() -> getSelectedStyle().color.getColor(0.0f, ColorSetting.clock()) or OPAQUE
+        standsIn() -> (running[0] ?: getSelectedStyle()).color.getColor(0.0f, ColorSetting.clock()) or OPAQUE
         else -> 0
     }
 

@@ -123,7 +123,7 @@ class EmbersStyle(module: TrailsModule) : TrailStyleBase(
             vars[3] = 1.0
         }
         val perBlock = when (v) {
-            Variant.FLAMES -> 5.0
+            Variant.FLAMES -> if (p.isShot) 3.0 else 5.0
             Variant.EMBERS -> 4.0
             Variant.SPARKS -> 6.0
         }
@@ -294,7 +294,7 @@ class EmbersStyle(module: TrailsModule) : TrailStyleBase(
         }
 
         companion object {
-            const val CAP = 160
+            const val CAP = 256
         }
     }
 }

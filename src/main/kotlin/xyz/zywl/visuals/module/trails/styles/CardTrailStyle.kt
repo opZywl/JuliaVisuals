@@ -89,7 +89,7 @@ class CardTrailStyle(module: TrailsModule) : TrailStyleBase(
         val set = symbols.get().set
         val life = lengthNow(p.speed)
         for (i in 0 until due) {
-            if (module.piecesFull(f)) break
+            if (module.piecesFull(f) || crowded(p, d.n, MAX_CARDS)) break
             placePiece(p, i)
             rng.seed((f.now * 3803.0).toInt() + i * 151 + p.entityId * 17)
             val x = p.headX - fx.toDouble() * 0.15

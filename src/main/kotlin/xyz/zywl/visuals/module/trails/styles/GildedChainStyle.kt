@@ -160,8 +160,10 @@ class GildedChainStyle(module: TrailsModule) : TrailStyleBase(
         val coarse = if (p.reduced) -1.0 else if (p.self) COARSE_WITHIN * COARSE_WITHIN else OTHERS_COARSE_WITHIN * OTHERS_COARSE_WITHIN
         val tiny = if (p.reduced) -1.0 else if (p.self) TINY_WITHIN * TINY_WITHIN else OTHERS_TINY_WITHIN * OTHERS_TINY_WITHIN
         val drops = loose.get() && !p.reduced
-        val total = Math.max(0.001f, s.length)
-        val cap = cap(p)
+        val pitch = linkScale(0.0f) * 0.72
+        val reach = (MAX_LINKS * pitch).toFloat()
+        val total = Math.min(reach, Math.max(0.001f, s.length))
+        val cap = Math.min(reach, cap(p))
         val op = opacity.getFloat() / 100.0f * p.alpha
         val path = p.path
         val traveled = if (p.ghost || path == null) 0.0 else path.traveled() + path.sinceLast(p.headX, p.headY, p.headZ)
@@ -169,8 +171,6 @@ class GildedChainStyle(module: TrailsModule) : TrailStyleBase(
         for (k in 0 until s.runs) {
             val head = s.along[s.runEnd[k] - 1].toDouble()
             val runEnd = s.along[s.runStart[k]].toDouble()
-            val scale0 = linkScale(0.0f)
-            val pitch = scale0 * 0.72
             val phase = traveled % pitch
             var next = head + phase
             for (j in 0 until MAX_LINKS) {
@@ -317,7 +317,7 @@ class GildedChainStyle(module: TrailsModule) : TrailStyleBase(
         val path = p.path
         val traveled = if (p.ghost || path == null) 0.0 else path.traveled() + path.sinceLast(p.headX, p.headY, p.headZ)
         val pitch = linkScale(0.0f) * 0.72
-        val total = Math.max(0.001f, s.length)
+        val total = Math.min((MAX_LINKS * pitch).toFloat(), Math.max(0.001f, s.length))
         for (k in 0 until s.runs) {
             val head = s.along[s.runEnd[k] - 1].toDouble()
             val runEnd = s.along[s.runStart[k]].toDouble()
@@ -369,7 +369,7 @@ class GildedChainStyle(module: TrailsModule) : TrailStyleBase(
         const val LINK = 0.2
         const val LOOSE_FROM = 0.8f
         const val RIM = 0.25f
-        const val MAX_LINKS = 140
+        const val MAX_LINKS = 280
         const val FULL_WITHIN = 3.5
         const val COARSE_WITHIN = 8.0
         const val TINY_WITHIN = 13.0

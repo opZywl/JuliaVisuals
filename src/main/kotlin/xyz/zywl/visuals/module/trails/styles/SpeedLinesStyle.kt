@@ -41,7 +41,7 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
     override fun sprintOnly(): Boolean = onlySprinting.get()
 
     override fun render(p: PlayerTrail, f: TrailFrame) {
-        if (p.ghost || p.reduced || !p.isShot && onlySprinting.get() && (p.state and 2) == 0) return
+        if (p.ghost || !p.isShot && (p.reduced || onlySprinting.get() && (p.state and 2) == 0)) return
         val airborne = !p.isShot && (p.state and 1) == 0
         val due = piecesDue(p, if (airborne) 14.0 else 7.0, 12)
         if (due == 0 || p.path == null) return
@@ -55,10 +55,11 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
             mx = p.headX - path.x(last)
             my = p.headY - path.y(last)
             mz = p.headZ - path.z(last)
-            if (mx * mx + my * my + mz * mz > 0.09) break
+            if (mx * mx + my * my + mz * mz > LEAST_WAY * LEAST_WAY) break
             --last
         }
         val ml = Math.sqrt(mx * mx + my * my + mz * mz)
+        if (p.isShot && ml <= LEAST_WAY) return
         if (ml < 1.0E-5) {
             val yaw = Math.toRadians(p.pose.bodyYaw.toDouble())
             mx = -Math.sin(yaw)
@@ -242,5 +243,6 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
     private companion object {
         const val SHORTEST = 0.4f
         const val CLEAR = 3.0f
+        const val LEAST_WAY = 0.3
     }
 }

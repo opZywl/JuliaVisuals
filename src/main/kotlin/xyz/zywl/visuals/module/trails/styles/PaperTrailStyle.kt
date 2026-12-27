@@ -91,7 +91,7 @@ class PaperTrailStyle(module: TrailsModule) : TrailStyleBase(
         val fz = Math.cos(yaw)
         val life = lengthNow(p.speed)
         for (i in 0 until due) {
-            if (module.piecesFull(f)) break
+            if (module.piecesFull(f) || crowded(p, d.n, MAX_PIECES)) break
             placePiece(p, i)
             rng.seed((f.now * 5113.0).toInt() + i * 131 + p.entityId * 37)
             val side = rng.signed().toDouble()

@@ -44,7 +44,7 @@ class SmokeStyle(module: TrailsModule) : TrailStyleBase(
 
     override fun render(p: PlayerTrail, f: TrailFrame) {
         if (p.ghost) return
-        val due = piecesDue(p, 5.0, 10)
+        val due = piecesDue(p, if (p.isShot) SHOT_PER_BLOCK else PER_BLOCK, 10)
         if (due == 0) return
         val puffs = store<Puffs>(f)!!
         val yaw = Math.toRadians(p.pose.bodyYaw.toDouble())
@@ -239,5 +239,10 @@ class SmokeStyle(module: TrailsModule) : TrailStyleBase(
         companion object {
             const val CAP = 320
         }
+    }
+
+    private companion object {
+        const val PER_BLOCK = 5.0
+        const val SHOT_PER_BLOCK = 1.8
     }
 }

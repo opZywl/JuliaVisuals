@@ -61,12 +61,13 @@ class LightningStyle(module: TrailsModule) : TrailStyleBase(
 
     private fun knots(s: TrailShape, k: Int, n: Int): Int {
         val from = s.runStart[k]
+        val step = Math.max(KNOT_STEP, (s.along[from] - s.along[from + n - 1]) / (MAX_KNOTS - 2))
         var m = 0
         var lastAlong = Float.NaN
         var j = 0
         while (j < n && m < MAX_KNOTS) {
             val along = s.along[from + j]
-            if (!(j != 0 && j != n - 1 && !lastAlong.isNaN() && lastAlong - along < 0.22f)) {
+            if (!(j != 0 && j != n - 1 && !lastAlong.isNaN() && lastAlong - along < step)) {
                 lastAlong = along
                 KX[m] = Vfx.X[j]
                 KY[m] = Vfx.Y[j]
@@ -185,6 +186,7 @@ class LightningStyle(module: TrailsModule) : TrailStyleBase(
 
     companion object {
         private const val MAX_KNOTS = 96
+        private const val KNOT_STEP = 0.22f
         private val KX = DoubleArray(MAX_KNOTS)
         private val KY = DoubleArray(MAX_KNOTS)
         private val KZ = DoubleArray(MAX_KNOTS)

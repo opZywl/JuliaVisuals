@@ -87,7 +87,7 @@ class CogsStyle(module: TrailsModule) : TrailStyleBase(
         val fz = Math.cos(yaw).toFloat()
         val life = lengthNow(p.speed)
         for (i in 0 until due) {
-            if (module.piecesFull(f)) break
+            if (module.piecesFull(f) || crowded(p, d.n, MAX_CLUSTERS)) break
             placePiece(p, i)
             rng.seed((f.now * 4441.0).toInt() + i * 157 + p.entityId * 29)
             val x = p.headX - fx.toDouble() * 0.25 + (fz * rng.signed()).toDouble() * 0.2

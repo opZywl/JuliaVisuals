@@ -18,6 +18,7 @@ import net.minecraft.client.entity.EntityPlayerSP
 import net.minecraft.entity.Entity
 import net.minecraft.entity.projectile.EntityArrow
 import net.minecraft.entity.projectile.EntityFishHook
+import net.minecraft.item.ItemStack
 import net.minecraft.util.BlockPos
 import net.minecraft.util.MovingObjectPosition
 import net.minecraft.util.Vec3
@@ -28,8 +29,7 @@ internal class ProjectileTrails(private val module: TrailsModule) {
     private val shots = ArrayList<Shot>()
     private val refused = HashSet<Int>()
     private val claims = ThrowClaims()
-    private var lastKind: ShotKind? = null
-    private var lastLeft = 0
+    private val hand = HandUse(ShotKind.FIREBALL.ordinal)
 
     val size: Int
         get() = shots.size
@@ -42,8 +42,7 @@ internal class ProjectileTrails(private val module: TrailsModule) {
         shots.clear()
         refused.clear()
         claims.clear()
-        lastKind = null
-        lastLeft = 0
+        hand.clear()
     }
 
     fun tick(mc: Minecraft) {
@@ -60,7 +59,7 @@ internal class ProjectileTrails(private val module: TrailsModule) {
         if (!module.projectiles.get()) {
             for (s in shots) s.trail.flying = false
             claims.clear()
-            lastKind = null
+            hand.clear()
             return
         }
         remember(mc, me)
@@ -155,7 +154,7 @@ internal class ProjectileTrails(private val module: TrailsModule) {
             if (stuck) dx else e.motionX, if (stuck) dy else e.motionY, if (stuck) dz else e.motionZ,
         )
         when {
-            s.kind == ShotKind.HOOK -> if (gone || e.onGround || wet(world, e)) flight.end(1.0)
+            s.kind == ShotKind.HOOK -> if (gone || e.onGround || wet(world, e) || (e as EntityFishHook).caughtEntity != null) flight.end(1.0)
             s.kind != ShotKind.ARROW || gone -> {
                 val hit = hit(world, e)
                 if (hit != null) flight.endAt(hit.xCoord, hit.yCoord, hit.zCoord, start(e).distanceTo(hit) / max(moved, LEAST)) else if (gone) flight.end(HALFWAY)
@@ -200,15 +199,16 @@ internal class ProjectileTrails(private val module: TrailsModule) {
 
     private fun remember(mc: Minecraft, me: EntityPlayerSP) {
         val stack = me.heldItem
-        val kind = ShotKind.thrownFrom(stack)
-        val left = stack?.stackSize ?: 0
         val pressed = USE_DELAY != null && USE_DELAY.getInt(mc) == JUST_USED
-        val spent = lastKind != null && (kind == lastKind && left < lastLeft || stack == null && (lastLeft == 1 || pressed))
-        val uses = if (spent && pressed) min(MOST_USES, lastLeft - left) else if (spent || pressed) 1 else 0
-        claims.tick(me.posX, me.posY + me.eyeHeight, me.posZ, me.rotationYaw, kind?.ordinal ?: -1, uses)
-        lastKind = kind
-        lastLeft = left
+        val uses = hand.uses(me.inventory.currentItem, kindOf(stack), stack?.stackSize ?: 0, pressed, USE_DELAY != null)
+        claims.tick(me.posX, me.posY + me.eyeHeight, me.posZ, me.rotationYaw, hand.kind, uses)
+        for (i in 0 until HandUse.SLOTS) {
+            val kept = me.inventory.mainInventory[i]
+            hand.keep(i, kindOf(kept), kept?.stackSize ?: 0)
+        }
     }
+
+    private fun kindOf(stack: ItemStack?): Int = ShotKind.thrownFrom(stack)?.ordinal ?: HandUse.NONE
 
     private fun find(mc: Minecraft, world: World, me: EntityPlayerSP) {
         val all = world.loadedEntityList
@@ -278,7 +278,6 @@ internal class ProjectileTrails(private val module: TrailsModule) {
         const val PATIENCE = 10
         const val SPARE_TICKS = 4
         const val LEAST_WINDOW = 12
-        const val MOST_USES = 4
         const val REFUSED_KEPT = 64
         const val JUST_USED = 4
         const val TICK = 0.05
