@@ -53,6 +53,18 @@ class TrailPose {
     @JvmField
     var held = 0
 
+    @JvmField
+    var point = false
+
+    fun at(px: Double, py: Double, pz: Double, yaw: Float): TrailPose {
+        point = true
+        x = px
+        y = py
+        z = pz
+        bodyYaw = yaw
+        return this
+    }
+
     fun from(e: EntityLivingBase, partialTicks: Float, other: Boolean): TrailPose {
         val pt = partialTicks.toDouble()
         x = e.lastTickPosX + (e.posX - e.lastTickPosX) * pt

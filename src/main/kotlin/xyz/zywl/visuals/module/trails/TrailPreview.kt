@@ -20,6 +20,8 @@ class TrailPreview internal constructor(
     private val size: Float,
     other: Boolean,
     private val startAt: Double,
+    turn: Int = 0,
+    every: Double = ThrowDemo.SELDOM,
 ) {
     constructor(module: TrailsModule, path: Path, size: Float) : this(module, path, size, false, 0.0)
 
@@ -39,6 +41,9 @@ class TrailPreview internal constructor(
     @JvmField var limbSwing = 0.0f
     @JvmField var limbAmount = 0.0f
     @JvmField var sneaking = false
+    @JvmField var swing = 0.0f
+    internal val throws = ThrowDemo(module, size * 0.92, turn, every)
+    private var throwing = false
     private val items = ArrayList<PreviewItem>()
     private var itemPool = emptyArray<PreviewItem?>()
 
@@ -57,6 +62,7 @@ class TrailPreview internal constructor(
         speed = 0.0f
         jumpStart = -1.0
         nextJump = 0.6
+        throwing = false
         place()
     }
 
@@ -70,6 +76,11 @@ class TrailPreview internal constructor(
         if (dt <= 0.0f) return
         val clampedDt = Math.min(dt, 0.1f)
         clock += clampedDt
+        if (throwing != (move == Move.THROW)) changeAct()
+        if (throwing) {
+            throwStep(clampedDt, styles, count)
+            return
+        }
         val target = move.speed
         val rate = 14.0f * clampedDt
         speed += Math.max(-rate, Math.min(rate, target - speed))
@@ -92,6 +103,34 @@ class TrailPreview internal constructor(
         val state = (if (jumpStart >= 0.0) 0 else 1) or (if (move == Move.SPRINT) 2 else 0) or (if (sneaking) 4 else 0)
         module.advance(trail, true, perTick, false, state, clock, clampedDt, styles, count, ++updates)
         frame.dt = clampedDt
+        frame.now = clock
+        for (k in 0 until count) styles[k]!!.update(frame)
+    }
+
+    private fun changeAct() {
+        throwing = move == Move.THROW
+        trail.reset()
+        frame.clearPieces(null)
+        throws.restart(clock)
+        t = -Math.PI / 2.0
+        speed = 0.0f
+        limbAmount = 0.0f
+        swing = 0.0f
+        sneaking = false
+        jumpStart = -1.0
+        y = 0.0
+        place()
+        if (throwing) {
+            x = throws.startX
+            z = 0.0
+            bodyYaw = ThrowDemo.FACING
+        }
+    }
+
+    private fun throwStep(dt: Float, styles: Array<TrailStyleBase?>, count: Int) {
+        throws.step(clock, dt, styles, count)
+        swing = throws.swing
+        frame.dt = dt
         frame.now = clock
         for (k in 0 until count) styles[k]!!.update(frame)
     }
@@ -149,7 +188,11 @@ class TrailPreview internal constructor(
                     ++passStyles
                     continue
                 }
-                module.draw(f, trail, style, clock, 1.0f)
+                if (throwing) {
+                    for (i in 0 until throws.size) module.draw(f, throws.shot(i).trail, style, clock, 1.0f)
+                } else {
+                    module.draw(f, trail, style, clock, 1.0f)
+                }
                 style.renderPieces(f)
                 RenderState.additive()
             }
@@ -158,7 +201,11 @@ class TrailPreview internal constructor(
                 for (k in 0 until count) {
                     val style = styles[k]!!
                     if (style.passes() == 0) continue
-                    items.add(item(items.size, style, trail))
+                    if (throwing) {
+                        for (i in 0 until throws.size) items.add(item(items.size, style, throws.shot(i).trail))
+                    } else {
+                        items.add(item(items.size, style, trail))
+                    }
                     items.add(item(items.size, style, null))
                 }
                 FxPasses.drawNow(items)
@@ -214,6 +261,7 @@ class TrailPreview internal constructor(
         JUMP(4.3f),
         SNEAK(1.3f),
         STOP(0.0f),
+        THROW(0.0f),
     }
 
     private inner class PreviewItem : PassItem {

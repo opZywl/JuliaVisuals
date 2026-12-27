@@ -23,9 +23,15 @@ enum class TrailAnchor(private val title: String, private val description: Strin
 
     override fun description(): String = description
 
-    fun sides(): Int = if (this == BOTH_FEET || this == HANDS) 2 else 1
+    fun sides(p: TrailPose): Int = if (!p.point && (this == BOTH_FEET || this == HANDS)) 2 else 1
 
     fun place(p: TrailPose, side: Int, out: DoubleArray) {
+        if (p.point) {
+            out[0] = p.x
+            out[1] = p.y
+            out[2] = p.z
+            return
+        }
         val yaw = Math.toRadians(p.bodyYaw.toDouble())
         val fx = -sin(yaw)
         val fz = cos(yaw)

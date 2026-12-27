@@ -72,9 +72,11 @@ class GildedChainStyle(module: TrailsModule) : TrailStyleBase(
         return if (glint.get()) body or FxPass.GLOW.bit() else body
     }
 
+    private var shotScale = 1.0
+
     private fun linkScale(u: Float): Double {
         val tp = (taper?.getFloat() ?: 0.0f) / 100.0f
-        return LINK * linkSize.getFloat().toDouble() / 100.0 * (1.0 - (tp * u).toDouble() * 0.6)
+        return LINK * shotScale * linkSize.getFloat().toDouble() / 100.0 * (1.0 - (tp * u).toDouble() * 0.6)
     }
 
     override fun update(f: TrailFrame) {
@@ -90,7 +92,8 @@ class GildedChainStyle(module: TrailsModule) : TrailStyleBase(
     }
 
     override fun renderPass(p: PlayerTrail, f: TrailFrame, pass: FxPass) {
-        val dragging = variant.get() == Variant.DRAGGING && !p.reduced && !p.ghost
+        shotScale = p.scale.toDouble()
+        val dragging = variant.get() == Variant.DRAGGING && !p.reduced && !p.ghost && !p.isShot
         if (pass == FxPass.GLOW) {
             val gx = p.headX - f.eyeX
             val gy = p.headY - f.eyeY
@@ -158,7 +161,7 @@ class GildedChainStyle(module: TrailsModule) : TrailStyleBase(
         val tiny = if (p.reduced) -1.0 else if (p.self) TINY_WITHIN * TINY_WITHIN else OTHERS_TINY_WITHIN * OTHERS_TINY_WITHIN
         val drops = loose.get() && !p.reduced
         val total = Math.max(0.001f, s.length)
-        val cap = maxLength?.getFloat() ?: Float.MAX_VALUE
+        val cap = cap(p)
         val op = opacity.getFloat() / 100.0f * p.alpha
         val path = p.path
         val traveled = if (p.ghost || path == null) 0.0 else path.traveled() + path.sinceLast(p.headX, p.headY, p.headZ)

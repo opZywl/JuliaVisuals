@@ -42,6 +42,7 @@ class DatamoshStyle(module: TrailsModule) : TrailStyleBase(
     private var drawnGlyphs = 0
     private var lastGlitch = 0.0f
     private var counting = false
+    private var band = 1.0
     @JvmField val glyphColor = signatureColor("glyphColor", "Glyphs", "The error glyphs, the blocks and the scanlines.", -657931, -1)
     @JvmField val channelB = signatureColor("channelB", "Channel B", "The second channel's color: the bars mix toward it.", -16718337, -13893752)
 
@@ -72,6 +73,7 @@ class DatamoshStyle(module: TrailsModule) : TrailStyleBase(
 
     override fun renderPass(p: PlayerTrail, f: TrailFrame, pass: FxPass) {
         counting = p.self && !p.ghost && !f.preview
+        band = bandHeight.getFloat().toDouble() * (if (p.isShot) p.scale * SHOT_BAND else 1.0f)
         if (counting) {
             drawnGlyphs = 0
             drawnBlocks = 0
@@ -117,7 +119,6 @@ class DatamoshStyle(module: TrailsModule) : TrailStyleBase(
         var count = bars.getInt()
         if (p.reduced) count = (count + 1) / 2
         val jit = jitter.getFloat() / 100.0f
-        val band = bandHeight.getFloat().toDouble()
         val head = PL[n - 1].toDouble()
         val runLen = PL[0] - head
         if (runLen < 0.05) return
@@ -250,7 +251,6 @@ class DatamoshStyle(module: TrailsModule) : TrailStyleBase(
     }
 
     private fun scanlines(f: TrailFrame, n: Int, t: Double, cg: Int) {
-        val band = bandHeight.getFloat().toDouble()
         val speed = if (animSpeed == null) 1.0 else animSpeed.getFloat() / 100.0
         for (l in 0 until 2) {
             val q = t * speed / 1.6 + l * 0.5
@@ -291,7 +291,7 @@ class DatamoshStyle(module: TrailsModule) : TrailStyleBase(
         val gh = GLYPH_HEIGHT * scale
         val x = PX[j] + (PX[k] - PX[j]) * wf
         val z = PZ[j] + (PZ[k] - PZ[j]) * wf
-        val y = PY[j] + (PY[k] - PY[j]) * wf + (Rng.hash(seed, 43) - 0.5) * bandHeight.getFloat() * 0.6 * scale
+        val y = PY[j] + (PY[k] - PY[j]) * wf + (Rng.hash(seed, 43) - 0.5) * band * 0.6 * scale
         val width = Glitch.textWidth(str) * gh
         plane.set(x, y, z, f.cam.rightX, f.cam.rightY, f.cam.rightZ, f.cam.upX, f.cam.upY, f.cam.upZ)
         val ca = ColorUtil.lerp(PC[j], PC[k], wf)
@@ -322,6 +322,7 @@ class DatamoshStyle(module: TrailsModule) : TrailStyleBase(
     companion object {
         private const val MAX_BARS = 16
         private const val BAR_FILL = 0.8f
+        private const val SHOT_BAND = 0.6f
         private const val SPLIT = 0.28f
         private const val GLYPH_SHOWS = 0.32
         private const val GLYPH_HEIGHT = 0.2

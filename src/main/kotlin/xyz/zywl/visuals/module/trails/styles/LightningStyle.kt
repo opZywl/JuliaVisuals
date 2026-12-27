@@ -52,7 +52,7 @@ class LightningStyle(module: TrailsModule) : TrailStyleBase(
             if (knots < 2) continue
             for (a in 0 until count) {
                 val seed = (slot * 31L + (a * 7919) + (k * 104729) + (p.entityId * 13)).toInt()
-                bolt(f, knots, seed, jag, 0.22, glowAmount, 1.0f)
+                bolt(f, knots, seed, jag, if (p.isShot) 0.22 * p.scale else 0.22, glowAmount, 1.0f)
                 if (branches.getFloat() > 0.0f) branchesOf(f, knots, seed, jag, glowAmount)
             }
         }
@@ -170,13 +170,14 @@ class LightningStyle(module: TrailsModule) : TrailStyleBase(
         for (i in 0 until due) {
             if (module.piecesFull(f)) return
             rng.seed((f.now * 1000.0).toInt() + i * 17 + p.entityId)
-            val x = p.pose.x
-            val y = p.pose.y + 0.05
-            val z = p.pose.z
+            placePiece(p, i)
+            val x = if (p.isShot) p.headX else p.pose.x
+            val y = if (p.isShot) p.headY else p.pose.y + 0.05
+            val z = if (p.isShot) p.headZ else p.pose.z
             if (f.nearFade(x, y, z) < 0.5f) continue
             val pool = f.pieces(type)
-            pool.spawn(1, x, y, z, rng.signed() * 1.6f, 1.2f + rng.next() * 1.6f, rng.signed() * 1.6f, 0.18f + rng.next() * 0.2f, 0.03f + rng.next() * 0.03f)
-                .gravity(14.0f).ground(p.pose.y, 1, 0.35f).alpha(opacity.getFloat() / 100.0f * p.alpha)
+            pool.spawn(1, x, y, z, rng.signed() * 1.6f, 1.2f + rng.next() * 1.6f, rng.signed() * 1.6f, 0.18f + rng.next() * 0.2f, (0.03f + rng.next() * 0.03f) * near(p, f, x, y, z))
+                .gravity(14.0f).ground(if (p.isShot) Double.NaN else p.pose.y, 1, 0.35f).alpha(opacity.getFloat() / 100.0f * p.alpha)
                 .flags(2).sway(0.0f, rng.next() * 10.0f)
             colorPiece(pool, rng.next(), 0.0f, p.speed)
         }

@@ -56,6 +56,8 @@ class AfterimageStyle(module: TrailsModule) : TrailStyleBase(
         return Ghosts()
     }
 
+    override fun worksOnShots(): Boolean = false
+
     override fun sprintOnly(): Boolean {
         return onlySprinting.get()
     }

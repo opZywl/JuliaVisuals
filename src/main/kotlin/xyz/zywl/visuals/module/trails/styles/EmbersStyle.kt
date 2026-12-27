@@ -8,6 +8,7 @@
 package xyz.zywl.visuals.module.trails.styles
 
 import xyz.zywl.visuals.fx.Rng
+import xyz.zywl.visuals.fx.trail.GroundCache
 import xyz.zywl.visuals.fx.trail.TrailAnchor
 import xyz.zywl.visuals.module.trails.PlayerTrail
 import xyz.zywl.visuals.module.trails.TrailFrame
@@ -29,6 +30,7 @@ class EmbersStyle(module: TrailsModule) : TrailStyleBase(
     spec().color("Embers", -30147).size(0.02, 0.3, 0.12, 0.01).length(1.0).anchor(TrailAnchor.FEET, false).animated().windy(),
 ) {
     private val rng = Rng()
+    private val ground = GroundCache()
     private var bursts = 0
     @JvmField val variant = setting(ModeSetting("embers.variant", "Variant", "Sparks, embers or flames.", Variant::class.java, Variant.SPARKS))
     @JvmField val gravity = setting(SliderSetting("embers.gravity", "Gravity or Rise", "How fast sparks fall, or (Embers, Flames) how fast they rise.", 0.0, 200.0, 100.0, 5.0).unit("%"))
@@ -125,7 +127,8 @@ class EmbersStyle(module: TrailsModule) : TrailStyleBase(
             Variant.EMBERS -> 4.0
             Variant.SPARKS -> 6.0
         }
-        val due = piecesDue(p, perBlock, 14) + extra
+        val steady = piecesDue(p, perBlock, 14)
+        val due = steady + extra
         if (due == 0) return
         val yawR = Math.toRadians(p.pose.bodyYaw.toDouble())
         val fx = (-Math.sin(yawR)).toFloat()
@@ -135,18 +138,21 @@ class EmbersStyle(module: TrailsModule) : TrailStyleBase(
         val windY = w[1]
         val windZ = w[2]
         val g = gravity.getFloat() / 100.0f
-        val sz = size.getFloat() * Math.sqrt(Math.max(0.25f, 1.0f + speedBoost(p.speed)).toDouble()).toFloat() * p.widthScale
+        val whole = size.getFloat() * Math.sqrt(Math.max(0.25f, 1.0f + speedBoost(p.speed)).toDouble()).toFloat() * p.widthScale
         val life = lengthNow(p.speed)
         val op = opacity.getFloat() / 100.0f * p.alpha
         val twinkle = flicker.getFloat() >= 25.0f
         val pool = f.pieces(type)
+        val floor = if (p.isShot) ground.surface(f.world, p.headX, p.headY + 0.3, p.headZ, 0.6, 6.0) else p.pose.y
         for (i in 0 until due) {
             if (module.piecesFull(f)) return
+            if (i < steady) placePiece(p, i)
             rng.seed((f.now * 4099.0).toInt() + i * 131 + p.entityId * 7)
             val x = p.headX - fx * 0.15 + rng.signed() * 0.18
             val y = p.headY + rng.next() * 0.06
             val z = p.headZ - fz * 0.15 + rng.signed() * 0.18
             if (f.nearFade(x, y, z) < 0.4f) continue
+            val sz = whole * near(p, f, x, y, z)
             val side = rng.signed()
             when (v) {
                 Variant.EMBERS -> {
@@ -156,9 +162,10 @@ class EmbersStyle(module: TrailsModule) : TrailStyleBase(
                 }
                 Variant.FLAMES -> {
                     val ws = store<Wisps>(f)!!
+                    if (crowded(p, ws.n, Wisps.CAP)) return
                     val k = ws.add()
                     ws.x[k] = x
-                    ws.y[k] = p.pose.y + 0.02
+                    ws.y[k] = if (p.isShot) y else p.pose.y + 0.02
                     ws.z[k] = z
                     ws.vx[k] = windX * 0.6f + rng.signed() * 0.12f
                     ws.vz[k] = windZ * 0.6f + rng.signed() * 0.12f
@@ -183,8 +190,8 @@ class EmbersStyle(module: TrailsModule) : TrailStyleBase(
                     val up = 1.4f + rng.next() * 1.8f
                     val vx = -fx * back + -fz * side * 1.3f
                     val vz = -fz * back + fx * side * 1.3f
-                    pool.spawn(2, x, p.pose.y + 0.05, z, vx, up, vz, Math.min(1.2f, life * (0.35f + rng.next() * 0.35f)), sz * (0.5f + rng.next() * 0.6f))
-                        .gravity(13.0f * g).drag(0.4f).ground(p.pose.y, if (bounce.get()) 1 else 0, 0.35f)
+                    pool.spawn(2, x, if (p.isShot) y else p.pose.y + 0.05, z, vx, if (p.isShot) up * 0.6f else up, vz, Math.min(1.2f, life * (0.35f + rng.next() * 0.35f)), sz * (0.5f + rng.next() * 0.6f))
+                        .gravity(13.0f * g).drag(0.4f).ground(floor, if (bounce.get()) 1 else 0, 0.35f)
                         .alpha(op).hot(0.8f).sway(0.0f, rng.next() * 10.0f).flags(if (twinkle) 2 else 0)
                     val spot = rng.next()
                     if (colorAlong.get() == TrailStyleBase.ColorAlong.BY_SPEED || tint != 0) {

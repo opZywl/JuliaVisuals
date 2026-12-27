@@ -109,7 +109,7 @@ class DoodleLineStyle(module: TrailsModule) : TrailStyleBase(
         val s = p.shape!!
         val from = s.runStart[k]
         val total = Math.max(0.001f, s.length)
-        val grounded = orientation.get() == Orientation.GROUND
+        val grounded = !p.isShot && orientation.get() == Orientation.GROUND
         var last: Double = Double.NaN
         for (j in 0 until n) {
             val i = filled - 1 - j
@@ -136,6 +136,8 @@ class DoodleLineStyle(module: TrailsModule) : TrailStyleBase(
             if (mine) {
                 a = NearCamera.dark(Vfx.camera(), x, y, z, a)
             }
+            val near = near(p, f, x + f.viewX, y + f.viewY, z + f.viewZ)
+            a *= near * near
             Strokes.A[j] = a
             Strokes.PC[j] = Vfx.C[i] or ALPHA_MASK
         }
@@ -248,7 +250,7 @@ class DoodleLineStyle(module: TrailsModule) : TrailStyleBase(
         val s = p.shape!!
         val total = Math.max(0.001f, s.length)
         val gap = doodleSpacing.getFloat().toDouble()
-        val grounded = orientation.get() == Orientation.GROUND
+        val grounded = !p.isShot && orientation.get() == Orientation.GROUND
         val tail = head - s.length.toDouble()
         val q0 = Math.floor(tail / gap).toLong()
         val q1 = Math.floor(head / gap).toLong()
@@ -267,7 +269,8 @@ class DoodleLineStyle(module: TrailsModule) : TrailStyleBase(
             val drawOn = Easing.outCubic(Easing.clamp01(PA_AGE / 0.35f))
             if (drawOn <= 0.01f) continue
             val side = if ((qi and 1) == 0) 1.0 else -1.0
-            val r = DOODLE * (0.85 + 0.3 * Rng.hash(qi, 5).toDouble()) * Math.sqrt(size.getFloat().toDouble() / 0.09)
+            val near = near(p, f, PX, PY, PZ)
+            val r = DOODLE * (0.85 + 0.3 * Rng.hash(qi, 5).toDouble()) * Math.sqrt(size.getFloat().toDouble() / 0.09) * near
             val x = PX - f.viewX
             var y: Double = PY - f.viewY
             val z = PZ - f.viewZ
@@ -311,7 +314,7 @@ class DoodleLineStyle(module: TrailsModule) : TrailStyleBase(
             style.reset()
             style.tool = tl.stroke()
             style.color = high
-            style.width = size.getFloat().toDouble() * 0.9 * p.widthScale.toDouble()
+            style.width = size.getFloat().toDouble() * 0.9 * p.widthScale.toDouble() * near
             style.alpha = a
             style.progress = drawOn
             style.heavyStart = 0.2f

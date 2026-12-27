@@ -60,6 +60,10 @@ abstract class TrailStyleBase protected constructor(
     private val settings = ArrayList<Setting>()
     private val signature = Signature()
     private var lookTargets: List<SliderSetting>? = null
+    private val dueHead = DoubleArray(3)
+    private var dueTravel = 0.0
+    private var dueBehind = 0.0
+    private var dueStep = 0.0
 
     init {
         val id = type.name.lowercase(Locale.ROOT)
@@ -185,6 +189,11 @@ abstract class TrailStyleBase protected constructor(
 
     open fun sprintOnly(): Boolean = false
 
+    open fun worksOnShots(): Boolean = true
+
+    fun cap(p: PlayerTrail): Float =
+        if (maxLength == null) Float.MAX_VALUE else if (p.maxLength > 0.0f) p.maxLength else maxLength.getFloat()
+
     open fun render(p: PlayerTrail, f: TrailFrame) {}
 
     open fun passes(): Int = 0
@@ -237,23 +246,70 @@ abstract class TrailStyleBase protected constructor(
     protected fun piecesDue(p: PlayerTrail, perBlock: Double, max: Int): Int {
         val path = p.path ?: return 0
         if (!p.attached || p.ghost) return 0
-        val rate = perBlock * (if (density != null) density.getFloat() / 100.0 else 1.0) * (if (p.reduced) 0.5 else 1.0)
+        val most = if (p.isShot) max * SHOT_PIECES else max
+        val rate = perBlock * (if (density != null) density.getFloat() / 100.0 else 1.0) * (if (p.reduced) 0.5 else 1.0) * p.density
         if (rate <= 0.0) return 0
         val st = p.style!!
         val traveled = path.traveled() + path.sinceLast(p.headX, p.headY, p.headZ)
         val step = 1.0 / rate
         val side = p.side
-        if (st.next[side] < traveled - 2.0 || st.next[side] > traveled + step * 2.0) {
+        if (st.next[side] < traveled - (if (p.isShot) SHOT_BEHIND else 2.0) || st.next[side] > traveled + step * 2.0) {
             st.next[side] = traveled + step * 0.5
         }
+        dueHead[0] = p.headX
+        dueHead[1] = p.headY
+        dueHead[2] = p.headZ
+        dueTravel = traveled
+        dueBehind = traveled - st.next[side]
+        dueStep = step
         var n = 0
-        while (st.next[side] <= traveled && n < max) {
+        while (st.next[side] <= traveled && n < most) {
             st.next[side] += step
             ++n
         }
         if (st.next[side] <= traveled) st.next[side] = traveled + step * 0.5
         return n
     }
+
+    protected fun crowded(p: PlayerTrail, used: Int, most: Int): Boolean = p.isShot && used > most * SHOT_SHARE
+
+    protected fun placePiece(p: PlayerTrail, i: Int) {
+        val path = p.path
+        if (!p.isShot || path == null) return
+        val at = dueTravel - Math.max(0.0, dueBehind - i * dueStep)
+        var x = dueHead[0]
+        var y = dueHead[1]
+        var z = dueHead[2]
+        var far = dueTravel
+        for (j in path.count() - 1 downTo 0) {
+            val near = path.distance(j)
+            if (near <= at) {
+                val u = if (far - near < 1.0E-6) 0.0 else (at - near) / (far - near)
+                x = path.x(j) + (x - path.x(j)) * u
+                y = path.y(j) + (y - path.y(j)) * u
+                z = path.z(j) + (z - path.z(j)) * u
+                break
+            }
+            x = path.x(j)
+            y = path.y(j)
+            z = path.z(j)
+            far = near
+        }
+        p.headX = x
+        p.headY = y
+        p.headZ = z
+    }
+
+    protected fun away(p: PlayerTrail, f: TrailFrame, x: Double, y: Double, z: Double): Float {
+        if (!p.isShot || f.nearOuter <= 0.0f) return Float.MAX_VALUE
+        val dx = x - f.eyeX
+        val dy = y - f.eyeY
+        val dz = z - f.eyeZ
+        return Math.sqrt(dx * dx + dy * dy + dz * dz).toFloat()
+    }
+
+    protected fun near(p: PlayerTrail, f: TrailFrame, x: Double, y: Double, z: Double): Float =
+        smooth(NEAREST, WHOLE, away(p, f, x, y, z))
 
     protected fun wind(f: TrailFrame, x: Double, y: Double, z: Double): FloatArray {
         WIND[2] = 0.0f
@@ -353,8 +409,9 @@ abstract class TrailStyleBase protected constructor(
         val maxAge = Math.max(0.05f, p.maxAge)
         val tp = if (taperAmount >= 0.0f) taperAmount else if (taper == null) 0.0f else taper.getFloat() / 100.0f
         val total = Math.max(0.001f, s.length)
-        val cap = maxLength?.getFloat() ?: Float.MAX_VALUE
+        val cap = cap(p)
         val op = opacity.getFloat() / 100.0f * p.alpha
+        val thinnest = if (p.isShot) SHOT_PIXELS else PIXELS
         var n = 0
         var i = from
         while (i < to && n < 1024) {
@@ -367,10 +424,11 @@ abstract class TrailStyleBase protected constructor(
             var w = baseWidth * (1.0f - tp * u) * Math.sqrt(Math.max(0.25f, 1.0f + boost).toDouble()).toFloat() * p.widthScale
             var alpha = op * fade(age) * Math.min(1.3f, 1.0f + boost) * smooth(0.0f, 0.3f, s.along[i]) *
                 (1.0f - smooth(cap * 0.85f, cap, s.along[i])) * f.nearFade(wx, wy, wz) * f.fog(wx, wy, wz)
+            if (p.isShot) w *= near(p, f, wx, wy, wz)
             val px = f.pixels(w, wx, wy, wz)
-            if (px < 1.5f && px > 0.0f) {
-                alpha *= px / 1.5f
-                w *= 1.5f / px
+            if (px < thinnest && px > 0.0f) {
+                alpha *= px / thinnest
+                w *= thinnest / px
             }
             Vfx.X[n] = wx - f.viewX
             Vfx.Y[n] = wy - f.viewY
@@ -484,6 +542,13 @@ abstract class TrailStyleBase protected constructor(
     companion object {
         const val WALK = 4.3f
         const val SPRINT = 5.6f
+        private const val PIXELS = 1.5f
+        private const val SHOT_PIXELS = 4.0f
+        private const val SHOT_PIECES = 4
+        private const val SHOT_BEHIND = 32.0
+        private const val SHOT_SHARE = 0.6f
+        private const val NEAREST = 1.0f
+        private const val WHOLE = 10.0f
         private val NEVER = BooleanSupplier { false }
         private val WIND = FloatArray(3)
         private val BREEZE = FloatArray(3)

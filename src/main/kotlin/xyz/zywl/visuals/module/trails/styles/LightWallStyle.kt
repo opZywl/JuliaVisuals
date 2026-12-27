@@ -83,6 +83,11 @@ class LightWallStyle(module: TrailsModule) : TrailStyleBase(
             }
             COL[j] = c
             val wx = PX[j] + f.viewX
+            if (p.isShot) {
+                BASE[j] = PY[j] - h * 0.5
+                TOP[j] = PY[j] + h * 0.5
+                continue
+            }
             val feet = PY[j] + f.viewY - 0.06
             val wz = PZ[j] + f.viewZ
             var g = ground.surface(f.world, wx, feet, wz, 0.6, 3.0)

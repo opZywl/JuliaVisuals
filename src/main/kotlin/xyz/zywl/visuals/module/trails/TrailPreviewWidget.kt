@@ -106,7 +106,8 @@ internal class TrailPreviewWidget(private val module: TrailsModule) : Widget() {
     }
 
     private fun note(): String {
-        val n = module.runningStyles(run)
+        val throwing = module.previews().big().move == TrailPreview.Move.THROW
+        val n = if (throwing) module.shotStyles(run) else module.runningStyles(run)
         val text = StringBuilder()
         var sprintOnly = false
         for (i in 0 until n) {
@@ -116,6 +117,12 @@ internal class TrailPreviewWidget(private val module: TrailsModule) : Widget() {
             sprintOnly = sprintOnly or style.sprintOnly()
         }
         val preview = module.previews()
+        if (throwing) {
+            text.append(" on what you throw")
+            if (!module.projectiles.get()) text.append(" (off: turn it on under Projectiles)")
+            else if (!module.isEnabled) text.append(" (Trails is off: this is how it would look)")
+            return text.toString()
+        }
         if (sprintOnly && preview.big().move != TrailPreview.Move.SPRINT) {
             text.append(if (n > 1) " (some only while sprinting)" else " (only while sprinting)")
         }
@@ -196,7 +203,8 @@ internal class TrailPreviewWidget(private val module: TrailsModule) : Widget() {
                 1 -> "The figure sprints (5.6 blocks/s): Speed Scaling makes the trail longer, wider and brighter"
                 2 -> "The figure walks and jumps: each jump draws its arc"
                 3 -> "The figure sneaks (only with Sneaking on under Movement, dimmer with Sneak Dim)"
-                else -> "The figure stops: what When I Stop does"
+                4 -> "The figure stops: what When I Stop does"
+                else -> "The figure throws: the trail on what you shoot and throw (Projectiles, under Extras)"
             }
         }
         for (i in viewPills.indices) {
@@ -214,7 +222,7 @@ internal class TrailPreviewWidget(private val module: TrailsModule) : Widget() {
     }
 
     companion object {
-        private val MOVES = arrayOf("Walk", "Sprint", "Jump", "Sneak", "Stop")
+        private val MOVES = arrayOf("Walk", "Sprint", "Jump", "Sneak", "Stop", "Throw")
         private val VIEWS = arrayOf("Side", "Behind", "Orbit", "Dark", "Day", "Other player")
         private const val RADIUS = 8.0f
 

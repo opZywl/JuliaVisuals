@@ -100,16 +100,17 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
     }
 
     private fun drip(p: PlayerTrail, f: TrailFrame, pool: Pool) {
-        val due = piecesDue(p, PER_BLOCK, 2)
+        val due = piecesDue(p, if (p.isShot) SHOT_PER_BLOCK else PER_BLOCK, 2)
         if (due == 0) return
         val yaw = Math.toRadians(p.pose.bodyYaw.toDouble())
         val fx = -Math.sin(yaw)
         val fz = Math.cos(yaw)
-        val r0 = DROP * dropSize.getFloat() / 100.0 * p.widthScale
+        val r0 = DROP * dropSize.getFloat() / 100.0 * p.widthScale * pool.grow
         pool.merge = mergeStrength.getFloat() / 100.0f
         pool.makesPuddles = puddles.get()
         for (i in 0 until due) {
-            if (pool.drops >= MAX_DROPS || module.piecesFull(f)) break
+            if (pool.drops >= pool.most || module.piecesFull(f)) break
+            placePiece(p, i)
             rng.seed((f.now * 6151.0).toInt() + i * 97 + p.entityId * 41)
             val side = rng.signed() * 0.2
             val k = pool.drops++
@@ -119,7 +120,7 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
             pool.dvx[k] = -fx * (0.3 + rng.next() * 0.4) + fz * rng.signed() * 0.25
             pool.dvy[k] = rng.next() * 0.6
             pool.dvz[k] = -fz * (0.3 + rng.next() * 0.4) - fx * rng.signed() * 0.25
-            pool.dr[k] = r0 * (0.75 + rng.next() * 0.5)
+            pool.dr[k] = r0 * (0.75 + rng.next() * 0.5) * near(p, f, pool.dx[k], pool.dy[k], pool.dz[k])
             pool.dage[k] = 0.0f
         }
     }
@@ -306,7 +307,7 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
         val ex = pool.anchorX + 2.0 - f.eyeX
         val ey = pool.anchorY + 2.0 - f.eyeY
         val ez = pool.anchorZ + 2.0 - f.eyeZ
-        val cell = DROP * dropSize.getFloat() / 100.0 * (if (pool.self) quality.get().cell else Math.max(quality.get().cell, Quality.LOW.cell))
+        val cell = DROP * pool.grow * dropSize.getFloat() / 100.0 * (if (pool.self) quality.get().cell else Math.max(quality.get().cell, Quality.LOW.cell))
         MeshBatch.begin(m, if (pool.tint != 0) Finish.METALLIC else finish.get(), pool.light, RIM, -1, false, pass == FxPass.SOLID)
         try {
             val d2 = ex * ex + ey * ey + ez * ez
@@ -383,8 +384,10 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
     }
 
     private class Pool(val owner: PlayerTrail) {
-        val field = Liquid.Field(36)
-        val floor = Liquid.Field(10)
+        val grow = if (owner.isShot) SHOT_DROP else 1.0
+        val most = if (owner.isShot) SHOT_DROPS else MAX_DROPS
+        val field = Liquid.Field(most + MAX_SPLASH)
+        val floor = Liquid.Field(MAX_PUDDLES)
         var seen = 0.0
         var drops = 0
         var puddles = 0
@@ -396,14 +399,14 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
         var anchorX = 0.0
         var anchorY = 0.0
         var anchorZ = 0.0
-        val dx = DoubleArray(MAX_DROPS)
-        val dy = DoubleArray(MAX_DROPS)
-        val dz = DoubleArray(MAX_DROPS)
-        val dvx = DoubleArray(MAX_DROPS)
-        val dvy = DoubleArray(MAX_DROPS)
-        val dvz = DoubleArray(MAX_DROPS)
-        val dr = DoubleArray(MAX_DROPS)
-        val dage = FloatArray(MAX_DROPS)
+        val dx = DoubleArray(most)
+        val dy = DoubleArray(most)
+        val dz = DoubleArray(most)
+        val dvx = DoubleArray(most)
+        val dvy = DoubleArray(most)
+        val dvz = DoubleArray(most)
+        val dr = DoubleArray(most)
+        val dage = FloatArray(most)
         val px = DoubleArray(MAX_PUDDLES)
         val py = DoubleArray(MAX_PUDDLES)
         val pz = DoubleArray(MAX_PUDDLES)
@@ -476,6 +479,9 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
         private const val DROP = 0.065
         private const val GRAVITY = 12.0
         private const val PER_BLOCK = 1.6
+        private const val SHOT_PER_BLOCK = 1.0
+        private const val SHOT_DROP = 2.2
+        private const val SHOT_DROPS = 40
         private const val PUDDLE_LIFE = 1.0f
         private const val SPLASH_LIFE = 0.5f
         private const val DROP_LIFE = 3.0f

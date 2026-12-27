@@ -88,7 +88,8 @@ class IconsStyle(module: TrailsModule) : TrailStyleBase(
         val sp = spin.getFloat() / 100.0f
         val sz = size.getFloat() * Math.sqrt(Math.max(0.25f, 1.0f + speedBoost(p.speed)).toDouble()).toFloat() * p.widthScale
         for (i in 0 until due) {
-            if (module.piecesFull(f)) return
+            if (module.piecesFull(f) || crowded(p, ic.n, Icons.CAP)) return
+            placePiece(p, i)
             rng.seed((f.now * 5003.0).toInt() + i * 211 + p.entityId * 17)
             val side = rng.signed()
             val x = p.headX - fx * 0.25 - (fz * side) * 0.25
@@ -106,7 +107,7 @@ class IconsStyle(module: TrailsModule) : TrailStyleBase(
             ic.rise[k] = windY + (0.15f + 1.1f * up) * (0.8f + 0.4f * rng.next())
             ic.born[k] = ic.clock
             ic.life[k] = lengthNow(p.speed) * (0.8f + 0.4f * rng.next())
-            ic.size[k] = sz * (0.8f + 0.4f * rng.next())
+            ic.size[k] = sz * (0.8f + 0.4f * rng.next()) * near(p, f, x, y, z)
             ic.rot[k] = rng.signed() * 0.35f
             ic.spin[k] = rng.signed() * (0.3f + 2.2f * sp) * Math.sqrt((animSpeed!!.getFloat() / 100.0f).toDouble()).toFloat()
             ic.alpha[k] = p.alpha

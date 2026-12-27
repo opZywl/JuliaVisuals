@@ -108,6 +108,8 @@ class StainedGlassStyle(module: TrailsModule) : TrailStyleBase(
         out.add(glassOpacity)
     }
 
+    override fun worksOnShots(): Boolean = false
+
     override fun passes(): Int {
         return FxPass.TRANSLUCENT.bit() or FxPass.GLOW.bit()
     }

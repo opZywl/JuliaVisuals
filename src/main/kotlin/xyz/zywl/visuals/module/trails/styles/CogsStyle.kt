@@ -88,6 +88,7 @@ class CogsStyle(module: TrailsModule) : TrailStyleBase(
         val life = lengthNow(p.speed)
         for (i in 0 until due) {
             if (module.piecesFull(f)) break
+            placePiece(p, i)
             rng.seed((f.now * 4441.0).toInt() + i * 157 + p.entityId * 29)
             val x = p.headX - fx.toDouble() * 0.25 + (fz * rng.signed()).toDouble() * 0.2
             val y = p.headY + rng.signed().toDouble() * 0.1
@@ -118,7 +119,7 @@ class CogsStyle(module: TrailsModule) : TrailStyleBase(
             d.settles[k] = settle.get()
             val g = ground.surface(f.world, x, y, z, 0.5, 6.0)
             d.groundY[k] = if (g.isNaN()) Float.NaN else g.toFloat()
-            d.radius[k] = GEAR * gearSize.getFloat() / 100.0f * (0.85f + rng.next() * 0.3f) * p.widthScale
+            d.radius[k] = GEAR * gearSize.getFloat() / 100.0f * (0.85f + rng.next() * 0.3f) * p.widthScale * near(p, f, x, y, z)
             d.phase[k] = rng.next() * 6.283f
             d.spin[k] = (if (rng.next() < 0.5f) 1.0f else -1.0f) * (0.9f + rng.next() * 0.5f)
             d.count[k] = if (p.reduced || !clusters.get()) 1 else 2 + (if (rng.next() < 0.45f) 1 else 0)

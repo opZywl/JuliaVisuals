@@ -90,6 +90,7 @@ class CardTrailStyle(module: TrailsModule) : TrailStyleBase(
         val life = lengthNow(p.speed)
         for (i in 0 until due) {
             if (module.piecesFull(f)) break
+            placePiece(p, i)
             rng.seed((f.now * 3803.0).toInt() + i * 151 + p.entityId * 17)
             val x = p.headX - fx.toDouble() * 0.15
             val y = p.headY + 0.05
@@ -105,7 +106,7 @@ class CardTrailStyle(module: TrailsModule) : TrailStyleBase(
             d.vy[k] = 0.45f + rng.next() * 0.35f
             d.born[k] = d.clock
             d.life[k] = life * (0.85f + rng.next() * 0.3f)
-            d.half[k] = size.getFloat() * 0.5f * p.widthScale
+            d.half[k] = size.getFloat() * 0.5f * p.widthScale * near(p, f, x, y, z)
             d.alpha[k] = opacity.getFloat() / 100.0f * p.alpha
             d.yaw[k] = (yawR + (if (rng.next() < 0.5f) 0.5 else -0.5) * Math.PI + rng.signed().toDouble() * 0.4).toFloat()
             d.spin[k] = rng.signed() * 0.45f

@@ -92,6 +92,7 @@ class PaperTrailStyle(module: TrailsModule) : TrailStyleBase(
         val life = lengthNow(p.speed)
         for (i in 0 until due) {
             if (module.piecesFull(f)) break
+            placePiece(p, i)
             rng.seed((f.now * 5113.0).toInt() + i * 131 + p.entityId * 37)
             val side = rng.signed().toDouble()
             val x = p.headX - fx * 0.2 + fz * side * 0.25
@@ -111,7 +112,7 @@ class PaperTrailStyle(module: TrailsModule) : TrailStyleBase(
             d.age[k] = 0.0f
             d.life[k] = life * (0.85f + rng.next() * 0.3f)
             d.landed[k] = -1.0f
-            d.size[k] = size.getFloat() * (0.85f + rng.next() * 0.3f) * p.widthScale
+            d.size[k] = size.getFloat() * (0.85f + rng.next() * 0.3f) * p.widthScale * near(p, f, x, y, z)
             d.alpha[k] = opacity.getFloat() / 100.0f * p.alpha
             d.light[k] = matLight
             val tx = rng.signed().toDouble()

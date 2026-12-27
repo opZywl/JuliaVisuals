@@ -7,6 +7,7 @@
 
 package xyz.zywl.visuals.fx.trail
 
+import kotlin.math.max
 import kotlin.math.sqrt
 
 class PathRecorder(private val capacity: Int) {
@@ -103,6 +104,34 @@ class PathRecorder(private val capacity: Int) {
             broken = true
         }
         hasLast = false
+    }
+
+    fun bend(dx: Double, dy: Double, dz: Double, reach: Double) {
+        if (!attached()) return
+        lastX += dx
+        lastY += dy
+        lastZ += dz
+        var k = count - 1
+        while (k >= 0) {
+            val i = at(k)
+            val u = (traveled - dist[i]) / reach
+            if (u >= 1.0) break
+            val w = 1.0 - u * u * (3.0 - 2.0 * u)
+            xs[i] += dx * w
+            ys[i] += dy * w
+            zs[i] += dz * w
+            k--
+            if ((flags[i].toInt() and BREAK) != 0) break
+        }
+        for (j in max(1, k + 1) until count) {
+            val i = at(j)
+            val before = at(j - 1)
+            val sx = xs[i] - xs[before]
+            val sy = ys[i] - ys[before]
+            val sz = zs[i] - zs[before]
+            dist[i] = dist[before] + sqrt(sx * sx + sy * sy + sz * sz)
+        }
+        traveled = dist[at(count - 1)]
     }
 
     fun expire(now: Double, maxAge: Double, maxLength: Double, headTravel: Double) {

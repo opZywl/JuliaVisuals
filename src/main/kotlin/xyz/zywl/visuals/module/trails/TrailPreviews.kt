@@ -25,7 +25,7 @@ import xyz.zywl.visuals.render.RenderState
 import xyz.zywl.visuals.render.Textures
 import xyz.zywl.visuals.render.Vfx
 
-internal class TrailPreviews(private val module: TrailsModule) {
+internal class TrailPreviews(private val module: TrailsModule, private val throwing: Boolean = false) {
     private val cards = arrayOfNulls<TrailPreview>(TrailStyle.entries.size)
     private var big: TrailPreview? = null
     private val one = arrayOfNulls<TrailStyleBase>(1)
@@ -83,9 +83,8 @@ internal class TrailPreviews(private val module: TrailsModule) {
             val type = shown[i]
             val style = module.getStyle(type)
             one[0] = style
-            val card = cards[type.ordinal] ?: TrailPreview(module, TrailPreview.Path.LOOP, CARD_RADIUS).also {
+            val card = cards[type.ordinal] ?: newCard(type, style).also {
                 cards[type.ordinal] = it
-                if (style.sprintOnly()) it.move = TrailPreview.Move.SPRINT
                 warm(it, one, 1)
             }
             if (due) card.step(dt, one, 1)
@@ -106,7 +105,9 @@ internal class TrailPreviews(private val module: TrailsModule) {
                 val style = module.getStyle(type)
                 one[0] = style
                 GlStateManager.viewport(cell % COLS * width, cell / COLS * height, width, height)
-                scene(cards[type.ordinal]!!, null, one, 1, width, height, false, module.drawsDark(style), CARD_FOV, 6.6f, -35.0f, 30.0f, 0.0, 0.6, 0.0)
+                val slate = module.drawsDark(style)
+                if (throwing) scene(cards[type.ordinal]!!, null, one, 1, width, height, false, slate, CARD_FOV, THROW_DISTANCE, 0.0f, 12.0f, 0.0, THROW_HEIGHT, 0.0)
+                else scene(cards[type.ordinal]!!, null, one, 1, width, height, false, slate, CARD_FOV, 6.6f, -35.0f, 30.0f, 0.0, 0.6, 0.0)
                 cellOwner[cell] = type
             }
             return buffer.texture
@@ -117,6 +118,13 @@ internal class TrailPreviews(private val module: TrailsModule) {
         } finally {
             end()
             timed(start)
+        }
+    }
+
+    private fun newCard(type: TrailStyle, style: TrailStyleBase): TrailPreview {
+        if (throwing) return TrailPreview(module, TrailPreview.Path.FIGURE_EIGHT, THROW_SIZE, false, 0.0, type.ordinal, ThrowDemo.OFTEN).also { it.move = TrailPreview.Move.THROW }
+        return TrailPreview(module, TrailPreview.Path.LOOP, CARD_RADIUS).also {
+            if (style.sprintOnly()) it.move = TrailPreview.Move.SPRINT
         }
     }
 
@@ -165,7 +173,8 @@ internal class TrailPreviews(private val module: TrailsModule) {
         val width = Math.max(16, Math.min(2048, w))
         val height = Math.max(16, Math.min(2048, h))
         val sc = big()
-        val count = module.runningStyles(bigStyles)
+        val throwing = sc.move == TrailPreview.Move.THROW
+        val count = if (throwing) module.shotStyles(bigStyles) else module.runningStyles(bigStyles)
         val existing = bigTarget
         if (existing != null && (existing.width != width || existing.height != height)) {
             GlTarget.delete(existing)
@@ -176,7 +185,7 @@ internal class TrailPreviews(private val module: TrailsModule) {
         if (now - bigDrawn < FRAME && current != null) return current.texture
         val dt = elapsed(now, bigDrawn)
         stepBig(sc, count, dt)
-        val other = if (showOther) updateOther(sc, count, dt) else null
+        val other = if (showOther && !throwing) updateOther(sc, count, dt) else null
         bigDrawn = now
         var fx = 0.0
         var fy = 0.85
@@ -341,6 +350,7 @@ internal class TrailPreviews(private val module: TrailsModule) {
             if (other != null) shadow(other)
             figure(body, sc)
             if (other != null) figure(otherBody, other)
+            if (sc.move == TrailPreview.Move.THROW) thrown(sc)
         } finally {
             RenderState.end()
         }
@@ -357,12 +367,37 @@ internal class TrailPreviews(private val module: TrailsModule) {
         b.pose.limbSwing = sc.limbSwing
         b.pose.limbSwingAmount = sc.limbAmount
         b.pose.sneaking = sc.sneaking
+        b.pose.swingProgress = sc.swing
         BodyProxy.rest(b, parts)
         look.reset()
         look.lightmap = false
         look.cape = false
         BodyProxy.draw(b, parts, look, 0.0, 0.0, 0.0)
         Vfx.flush()
+    }
+
+    private fun thrown(sc: TrailPreview) {
+        val cam = sc.frame.cam
+        RenderState.translucent(true)
+        for (i in 0 until sc.throws.size) {
+            val t = sc.throws.shot(i)
+            if (!t.trail.flying) continue
+            val right = t.vx * cam.rightX + t.vy * cam.rightY
+            val up = t.vx * cam.upX + t.vy * cam.upY
+            val turn = if (t.kind == ShotKind.ARROW) (Math.atan2(up, right) - Math.PI / 4.0).toFloat() else 0.0f
+            Vfx.sprite(pictureOf(t.kind), t.x, t.y, 0.0, 0.42, turn, -1)
+        }
+        Vfx.flush()
+    }
+
+    private fun pictureOf(kind: ShotKind): Int {
+        val textures = Minecraft.getMinecraft().textureManager
+        val place = ResourceLocation("textures/items/" + kind.picture + ".png")
+        if (textures.getTexture(place) == null) {
+            textures.bindTexture(place)
+            Vfx.resetTextureBinding()
+        }
+        return textures.getTexture(place).glTextureId
     }
 
     enum class View { SIDE, BEHIND, ORBIT }
@@ -373,6 +408,9 @@ internal class TrailPreviews(private val module: TrailsModule) {
         private const val CELLS = COLS * ROWS
         private const val FRAME = 33_000_000L
         private const val CARD_RADIUS = 1.1f
+        private const val THROW_SIZE = 2.0f
+        private const val THROW_DISTANCE = 6.3f
+        private const val THROW_HEIGHT = 0.95
         private const val BIG_SIZE = 2.4f
         private const val CARD_FOV = 36.0f
         private const val BIG_FOV = 34.0f

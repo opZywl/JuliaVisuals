@@ -56,6 +56,8 @@ class FootprintsStyle(module: TrailsModule) : TrailStyleBase(
         out.add(popIn)
     }
 
+    override fun worksOnShots(): Boolean = false
+
     protected override fun newStore(): TrailStyleBase.Store {
         return Prints()
     }

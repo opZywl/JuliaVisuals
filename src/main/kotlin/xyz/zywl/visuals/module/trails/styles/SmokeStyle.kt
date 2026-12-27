@@ -59,7 +59,8 @@ class SmokeStyle(module: TrailsModule) : TrailStyleBase(
         val tb = turbulence.getFloat() / 100.0f
         val sz = size.getFloat() * Math.sqrt(Math.max(0.25f, 1.0f + speedBoost(p.speed)).toDouble()).toFloat() * p.widthScale
         for (i in 0 until due) {
-            if (module.piecesFull(f)) return
+            if (module.piecesFull(f) || crowded(p, puffs.n, Puffs.CAP)) return
+            placePiece(p, i)
             rng.seed((f.now * 3001.0).toInt() + i * 97 + p.entityId * 13)
             val x = p.headX - fx * 0.2 + rng.signed() * 0.12
             val y = p.headY + 0.05 + rng.next() * 0.1
@@ -74,7 +75,7 @@ class SmokeStyle(module: TrailsModule) : TrailStyleBase(
             puffs.vz[k] = windZ + rng.signed() * 0.6f * sp - fz * 0.3f
             puffs.born[k] = puffs.clock
             puffs.life[k] = lengthNow(p.speed) * (0.75f + rng.next() * 0.5f)
-            puffs.size[k] = sz * (0.7f + rng.next() * 0.6f)
+            puffs.size[k] = sz * (0.7f + rng.next() * 0.6f) * near(p, f, x, y, z)
             puffs.rot[k] = rng.next() * 6.283f
             puffs.spin[k] = rng.signed() * 0.6f
             puffs.alpha[k] = p.alpha

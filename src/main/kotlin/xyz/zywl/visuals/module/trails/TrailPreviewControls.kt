@@ -13,10 +13,10 @@ internal object TrailPreviewControls {
     fun row(module: TrailsModule): WidgetSetting =
         object : WidgetSetting(
             "preview", "Preview",
-            "A figure running a figure-eight with the styles that run: Walk, Sprint, Jump, Sneak or Stop; the camera from the side, from behind or circling (drag it); on a dark backdrop or by day.",
+            "A figure running a figure-eight with the styles that run: Walk, Sprint, Jump, Sneak, Stop or Throw; the camera from the side, from behind or circling (drag it); on a dark backdrop or by day.",
         ) {
             override fun createWidget(): Widget = TrailPreviewWidget(module)
-        }.keywords<WidgetSetting>("preview", "walk", "sprint", "jump", "sneak", "stop", "camera", "orbit", "dark", "day", "backdrop")
+        }.keywords<WidgetSetting>("preview", "walk", "sprint", "jump", "sneak", "stop", "throw", "shoot", "camera", "orbit", "dark", "day", "backdrop")
             .group<WidgetSetting>("Style")
 
     @JvmStatic

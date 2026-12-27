@@ -41,8 +41,8 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
     override fun sprintOnly(): Boolean = onlySprinting.get()
 
     override fun render(p: PlayerTrail, f: TrailFrame) {
-        if (p.ghost || p.reduced || onlySprinting.get() && (p.state and 2) == 0) return
-        val airborne = (p.state and 1) == 0
+        if (p.ghost || p.reduced || !p.isShot && onlySprinting.get() && (p.state and 2) == 0) return
+        val airborne = !p.isShot && (p.state and 1) == 0
         val due = piecesDue(p, if (airborne) 14.0 else 7.0, 12)
         if (due == 0 || p.path == null) return
         val lines = store<Lines>(f)!!
@@ -85,14 +85,16 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
         val sp = spread.getFloat() / 100.0f
         val len = lineLength.getFloat() * (0.5f + p.speed / 8.0f) * (1.0f + 0.5f * Math.max(0.0f, speedBoost(p.speed)))
         val wid = size.getFloat() * p.widthScale
+        val round = if (p.isShot) p.scale * 0.6 else 1.0
         for (i in 0 until due) {
-            if (module.piecesFull(f)) return
+            if (module.piecesFull(f) || crowded(p, lines.n, Lines.CAP)) return
+            placePiece(p, i)
             rng.seed((f.now * 7919.0).toInt() + i * 53 + p.entityId * 11)
             val ang = rng.next() * Math.PI * 2.0
-            val r = 0.3 + 0.55 * sp * (0.6 + 0.4 * rng.next())
-            val cx = p.pose.x
-            val cy = p.pose.y + if (p.pose.sneaking) 0.75 else 0.95
-            val cz = p.pose.z
+            val r = (0.3 + 0.55 * sp * (0.6 + 0.4 * rng.next())) * round
+            val cx = if (p.isShot) p.headX else p.pose.x
+            val cy = if (p.isShot) p.headY else p.pose.y + if (p.pose.sneaking) 0.75 else 0.95
+            val cz = if (p.isShot) p.headZ else p.pose.z
             val ox = sx * Math.cos(ang) * r + ux * Math.sin(ang) * r * 1.4
             val oy = uy * Math.sin(ang) * r * 1.4
             val oz = sz * Math.cos(ang) * r + uz * Math.sin(ang) * r * 1.4
@@ -112,10 +114,10 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
             lines.ox[k] = (if (ol > 1.0E-6) ox / ol else 0.0).toFloat()
             lines.oy[k] = (if (ol > 1.0E-6) oy / ol else 0.0).toFloat()
             lines.oz[k] = (if (ol > 1.0E-6) oz / ol else 0.0).toFloat()
-            lines.len[k] = len * (0.6f + 0.6f * rng.next())
+            lines.len[k] = Math.min(len * (0.6f + 0.6f * rng.next()), Math.max(SHORTEST, away(p, f, x, y, z) - CLEAR))
             lines.born[k] = lines.clock
             lines.life[k] = lengthNow(p.speed) * (0.7f + 0.6f * rng.next())
-            lines.width[k] = wid * (0.6f + 0.8f * rng.next())
+            lines.width[k] = wid * (0.6f + 0.8f * rng.next()) * near(p, f, x, y, z)
             lines.alpha[k] = p.alpha
             lines.drift[k] = 2.0f + 2.0f * rng.next()
             lines.speed[k] = p.speed
@@ -235,5 +237,10 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
         companion object {
             const val CAP = 240
         }
+    }
+
+    private companion object {
+        const val SHORTEST = 0.4f
+        const val CLEAR = 3.0f
     }
 }

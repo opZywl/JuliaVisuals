@@ -121,7 +121,7 @@ class StardustStyle(module: TrailsModule) : TrailStyleBase(
             val y = s.y[j]
             val z = s.z[j]
             if (f.nearFade(x, y, z) < 0.5f) continue
-            val sz = 0.07f + 0.05f * rng.next()
+            val sz = (0.07f + 0.05f * rng.next()) * near(p, f, x, y, z)
             val pool = f.pieces(type)
             pool.spawn(5, x, y, z, rng.signed() * 0.45f, rng.signed() * 0.3f + 0.1f, rng.signed() * 0.45f, 0.8f + rng.next() * 0.7f, sz)
                 .drag(0.8f).alpha(opacity.getFloat() / 100.0f * p.alpha).flags(2)

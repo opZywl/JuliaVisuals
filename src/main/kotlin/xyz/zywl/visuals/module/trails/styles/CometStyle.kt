@@ -41,7 +41,7 @@ class CometStyle(module: TrailsModule) : TrailStyleBase(
     override fun render(p: PlayerTrail, f: TrailFrame) {
         val s = p.shape!!
         val anim = animSpeed!!.getFloat() / 100.0f
-        val bobY = Math.sin(f.now * anim * Math.PI + p.entityId * 1.7).toFloat() * 0.07f * bob.getFloat() / 100.0f
+        val bobY = if (p.isShot) 0.0f else Math.sin(f.now * anim * Math.PI + p.entityId * 1.7).toFloat() * 0.07f * bob.getFloat() / 100.0f
         val glowAmount = glow.getFloat() / 100.0f
         for (k in 0 until s.runs) {
             val n = fill(p, f, k, size.getFloat(), -1.0f, 0.0f)
@@ -95,7 +95,7 @@ class CometStyle(module: TrailsModule) : TrailStyleBase(
 
     private fun shed(p: PlayerTrail, f: TrailFrame) {
         val s = p.shape!!
-        val perBlock = 3.0f * sparkles.getFloat() / 100.0f
+        val perBlock = 3.0f * sparkles.getFloat() / 100.0f * p.density
         if (perBlock <= 0.0f || s.runs == 0) return
         val path = p.path ?: return
         val st = p.style!!

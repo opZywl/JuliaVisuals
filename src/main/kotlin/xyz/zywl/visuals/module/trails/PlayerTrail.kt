@@ -58,6 +58,15 @@ class PlayerTrail internal constructor(@JvmField val entityId: Int, @JvmField va
     @JvmField var maxAge = 0.0f
     @JvmField var style: StyleState? = null
     @JvmField var ghost = false
+    @JvmField internal var flying = false
+    @JvmField var scale = 1.0f
+    @JvmField var maxLength = 0.0f
+    @JvmField var density = 1.0f
+    @JvmField internal var via: DoubleArray? = null
+    @JvmField internal var viaCount = 0
+
+    val isShot: Boolean
+        get() = pose.point
 
     @JvmName("path")
     internal fun path(anchor: TrailAnchor, side: Int): PathRecorder {
@@ -69,6 +78,10 @@ class PlayerTrail internal constructor(@JvmField val entityId: Int, @JvmField va
         val recorder = PathRecorder(CAPACITY)
         row[side] = recorder
         return recorder
+    }
+
+    internal fun bend(dx: Double, dy: Double, dz: Double, reach: Double) {
+        for (row in paths) for (r in row) r?.bend(dx, dy, dz, reach)
     }
 
     fun styleOf(type: TrailStyle): StyleState? = styles[type.ordinal]
@@ -85,6 +98,15 @@ class PlayerTrail internal constructor(@JvmField val entityId: Int, @JvmField va
         val state = StyleState()
         styles[i] = state
         return state
+    }
+
+    internal fun faded(styles: Array<TrailStyleBase?>, count: Int): Boolean {
+        for (k in 0 until count) {
+            val style = styles[k]!!
+            val state = styleOf(style.getType()) ?: continue
+            if (state.head > GONE || style.whenStop != null && (state.alpha > GONE || state.hasGhost())) return false
+        }
+        return true
     }
 
     @JvmName("reset")
@@ -142,5 +164,6 @@ class PlayerTrail internal constructor(@JvmField val entityId: Int, @JvmField va
 
     companion object {
         internal const val CAPACITY = 512
+        private const val GONE = 0.004f
     }
 }

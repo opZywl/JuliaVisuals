@@ -85,7 +85,7 @@ class CartoonDustStyle(module: TrailsModule) : TrailStyleBase(
         if (p.ghost) {
             return
         }
-        if (actionLines.get() && !p.reduced && p.growing && p.speed > 5.0f) {
+        if (actionLines.get() && !p.isShot && !p.reduced && p.growing && p.speed > 5.0f) {
             lines(p, f)
         }
         if (!spawnPass(pass)) {
@@ -95,7 +95,7 @@ class CartoonDustStyle(module: TrailsModule) : TrailStyleBase(
         val fx = (-Math.sin(yaw)).toFloat()
         val fz = Math.cos(yaw).toFloat()
         val due = piecesDue(p, 3.0, 6)
-        val extra = if (skid.get() && p.growing) turnSkid(p, f) else 0
+        val extra = if (skid.get() && p.growing && !p.isShot) turnSkid(p, f) else 0
         if (due == 0 && extra == 0) {
             return
         }
@@ -103,13 +103,14 @@ class CartoonDustStyle(module: TrailsModule) : TrailStyleBase(
         val w0 = PUFF * puffSize.getFloat() / 100.0f * p.widthScale
         val life = lengthNow(p.speed)
         for (i in 0 until due + extra) {
-            if (module.piecesFull(f)) break
+            if (module.piecesFull(f) || crowded(p, d.n, MAX_PUFFS)) break
             val big = i >= due
+            placePiece(p, i)
             rng.seed((f.now * 5231.0).toInt() + i * 109 + p.entityId * 23)
             val side = rng.signed()
             val x = p.headX - fx.toDouble() * 0.25 + (fz * side).toDouble() * (if (big) 0.35 else 0.18)
             val z = p.headZ - fz.toDouble() * 0.25 - (fx * side).toDouble() * (if (big) 0.35 else 0.18)
-            val g = ground.surface(f.world, x, p.headY + 0.4, z, 0.6, 2.0)
+            val g = if (p.isShot) Double.NaN else ground.surface(f.world, x, p.headY + 0.4, z, 0.6, 2.0)
             val y = (if (g.isNaN()) p.headY else g) + 0.12 + rng.next().toDouble() * 0.1
             if (f.nearFade(x, y, z) < 0.4f) continue
             val k = d.add()
@@ -122,7 +123,7 @@ class CartoonDustStyle(module: TrailsModule) : TrailStyleBase(
             d.vy[k] = 0.2f + rng.next() * 0.3f
             d.born[k] = d.clock
             d.life[k] = life * (if (big) 1.2f else 0.6f + rng.next() * 0.4f)
-            d.size[k] = w0 * (if (big) SKID else 0.8f + rng.next() * 0.4f)
+            d.size[k] = w0 * (if (big) SKID else 0.8f + rng.next() * 0.4f) * near(p, f, x, y, z)
             d.turn[k] = rng.signed() * 0.4f
             d.alpha[k] = opacity.getFloat() / 100.0f * p.alpha
             d.spot[k] = rng.next()

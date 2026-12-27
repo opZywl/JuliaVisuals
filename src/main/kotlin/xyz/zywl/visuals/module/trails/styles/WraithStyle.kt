@@ -124,7 +124,7 @@ class WraithStyle(module: TrailsModule) : TrailStyleBase(
         t.length = total
         val samples = (n - 1) / CURL_STEP + 2
         for (c in 0 until count) {
-            val across = if (count == 1) 0.0 else (c.toDouble() / (count - 1) - 0.5) * SPREAD
+            val across = if (count == 1) 0.0 else (c.toDouble() / (count - 1) - 0.5) * SPREAD * (if (p.isShot) p.scale else 1.0f)
             val lift = (0.5 - Math.abs(c.toDouble() / Math.max(1, count - 1) - 0.5)) * -0.08 + Math.abs(across) * 0.25
             val base = c * n
             if (curlAmt > 0.0f) {
@@ -145,7 +145,8 @@ class WraithStyle(module: TrailsModule) : TrailStyleBase(
                 val tl = Math.sqrt(tx * tx + tz * tz)
                 val sx = if (tl < 1.0E-6) 1.0 else -tz / tl
                 val sz = if (tl < 1.0E-6) 0.0 else tx / tl
-                val spread = across * (1.0 + 1.2 * u)
+                val near = near(p, f, Vfx.X[j] + f.viewX, Vfx.Y[j] + f.viewY, Vfx.Z[j] + f.viewZ)
+                val spread = across * (1.0 + 1.2 * u) * near
                 var ox = 0.0
                 var oy = 0.0
                 var oz = 0.0
@@ -167,7 +168,7 @@ class WraithStyle(module: TrailsModule) : TrailStyleBase(
                 t.x[base + j] = x.toFloat()
                 t.y[base + j] = y.toFloat()
                 t.z[base + j] = z.toFloat()
-                t.w[base + j] = w0 * (0.8f + 1.9f * u) * Math.sqrt(Math.max(0.25f, 1.0f + speedBoost(s.speed[from + j])).toDouble()).toFloat() * p.widthScale
+                t.w[base + j] = w0 * (0.8f + 1.9f * u) * Math.sqrt(Math.max(0.25f, 1.0f + speedBoost(s.speed[from + j])).toDouble()).toFloat() * p.widthScale * near
                 val torn = 1.0f - Easing.smoothstep(0.5f, 1.0f, u) * 0.7f * Easing.smoothstep(0.35f, 0.75f, noise(u * 9.0 - time * 0.7 + c * 3.1).toFloat())
                 var a = POINT_ALPHA[j] * torn
                 if (mine) a = NearCamera.dark(Vfx.camera(), x, y, z, a)
@@ -289,7 +290,7 @@ class WraithStyle(module: TrailsModule) : TrailStyleBase(
             val y = s.y[j] + rng.signed() * 0.12
             val z = s.z[j] + rng.signed() * SPREAD * 0.6
             if (f.nearFade(x, y, z) < 0.4f) continue
-            pool.spawn(7, x, y, z, rng.signed() * 0.2f, 0.4f + rng.next() * 0.4f, rng.signed() * 0.2f, life * (0.7f + rng.next() * 0.6f), 0.05f + rng.next() * 0.035f)
+            pool.spawn(7, x, y, z, rng.signed() * 0.2f, 0.4f + rng.next() * 0.4f, rng.signed() * 0.2f, life * (0.7f + rng.next() * 0.6f), (0.05f + rng.next() * 0.035f) * near(p, f, x, y, z))
                 .gravity(-0.15f).drag(0.6f).alpha(opacity.getFloat() / 100.0f * p.alpha).flags(2)
                 .color(if (tint != 0) tint else embersColor.getColor(rng.next())).wind(EMBER_WIND)
         }

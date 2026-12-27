@@ -56,6 +56,7 @@ import xyz.zywl.visuals.render.Vfx
 import xyz.zywl.visuals.setting.BooleanSetting
 import xyz.zywl.visuals.setting.ColorSetting
 import xyz.zywl.visuals.setting.Displayable
+import xyz.zywl.visuals.setting.EnumSetSetting
 import xyz.zywl.visuals.setting.ModeSetting
 import xyz.zywl.visuals.setting.SliderSetting
 import xyz.zywl.visuals.setting.WidgetSetting
@@ -80,12 +81,21 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
     private var testAt = 0L
     private var testUntil = Double.NEGATIVE_INFINITY
     private val previews = TrailPreviews(this)
+    private val throwPreviews = TrailPreviews(this, true)
     private val shape = TrailShape()
     private val frame = TrailFrame()
     private val point = DoubleArray(3)
+    private val corner = DoubleArray(3)
+    private val before = DoubleArray(3)
     private val ran = BooleanArray(TrailStyle.entries.size)
     private val running = arrayOfNulls<TrailStyleBase>(MAX_COMBINED)
     private var runningCount = 0
+    private val shots = ProjectileTrails(this)
+    private val shotStyles = arrayOfNulls<TrailStyleBase>(MAX_COMBINED)
+    private var shotStyleCount = 0
+    private val mine = arrayOfNulls<TrailStyleBase>(MAX_COMBINED)
+    private val drawn = arrayOfNulls<TrailStyleBase>(MAX_COMBINED + 1)
+    private var drawnCount = 0
     private var updates = 0L
     private var calmNow = 1.0f
     private var renderMillis = 0.0f
@@ -166,6 +176,23 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
 
     @JvmField
     val bubbles: BooleanSetting
+
+    @JvmField
+    val projectiles: BooleanSetting
+
+    internal val shotStyle: ModeSetting<ShotStyle>
+
+    @JvmField
+    val shotColor: ModeSetting<ShotColor>
+
+    @JvmField
+    val shotSize: SliderSetting
+
+    @JvmField
+    val shotLength: SliderSetting
+
+    @JvmField
+    val shotKinds: EnumSetSetting<ShotKind>
 
     @JvmField
     val lighting: ModeSetting<Lighting>
@@ -315,6 +342,38 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
                 ) { openSwingTrails() }
             }.group<WidgetSetting>("Extras").keywords<WidgetSetting>("weapon", "swing", "sword", "streak", "swing trail"),
         )
+        projectiles = add(
+            BooleanSetting(
+                "projectiles",
+                "Trails on Projectiles",
+                "What you shoot and throw leaves a trail too: arrows, ender pearls, snowballs, potions and more. Only your own, whatever Show For says.",
+                true,
+            ).group<BooleanSetting>("Projectiles")
+                .keywords("projectile", "arrow", "arrows", "bow", "pearl", "ender pearl", "snowball", "egg", "potion", "fireball", "fishing rod", "shoot", "throw"),
+        )
+        val noShots = Supplier<String> { if (projectiles.get()) null else "Turn on Trails on Projectiles first" }
+        shotStyle = add(ShotStyleSetting(this).group<ModeSetting<ShotStyle>>("Projectiles").unavailableWhen(noShots))
+        shotColor = add(
+            ModeSetting(
+                "projectiles.colors",
+                "Projectile Colors",
+                "The style's own colors, or a color for each thing: teal pearls, white snowballs, potions in the color of their effect.",
+                ShotColor::class.java,
+                ShotColor.STYLE,
+            ).group<ModeSetting<ShotColor>>("Projectiles").unavailableWhen(noShots),
+        )
+        shotSize = add(
+            SliderSetting("projectiles.size", "Projectile Trail Size", "How thick a projectile's trail is, next to your own.", 20.0, 200.0, 100.0, 5.0)
+                .unit("%").group<SliderSetting>("Projectiles").unavailableWhen(noShots),
+        )
+        shotLength = add(
+            SliderSetting("projectiles.length", "Projectile Trail Length", "How far behind a projectile its trail reaches (the styles that draw a line; pieces stay for their own Length).", 4.0, 60.0, 20.0, 1.0)
+                .unit(" blocks").group<SliderSetting>("Projectiles").unavailableWhen(noShots),
+        )
+        shotKinds = add(
+            EnumSetSetting("projectiles.kinds", "Which Projectiles", "What leaves a trail when you shoot or throw it.", ShotKind::class.java, true, *ShotKind.values())
+                .group<EnumSetSetting<ShotKind>>("Projectiles").unavailableWhen(noShots),
+        )
         lighting = add(
             ModeSetting(
                 "lighting",
@@ -398,6 +457,8 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
 
     internal fun previews(): TrailPreviews = previews
 
+    internal fun throwPreviews(): TrailPreviews = throwPreviews
+
     internal fun drawsDark(s: TrailStyleBase?): Boolean = TrailPreviewControls.drawsDark(s)
 
     fun combinedOn(): Int = styles.count { it.on.get() }
@@ -415,6 +476,10 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
 
     override fun startingLooks(): StartingLooks = looks
 
+    override fun onTick() {
+        shots.tick(Minecraft.getMinecraft())
+    }
+
     override fun onPrepareWorld(partialTicks: Float) {
         frameNumber++
         prepared = false
@@ -430,6 +495,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         if (world !== lastWorld) {
             lastWorld = world
             otherCount = 0
+            shots.clear()
         }
         frames++
         if (dt > 0.0f) {
@@ -447,10 +513,14 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         pickOthers(mc, me, showing, now)
         followPicked(world, partialTicks, now, dt)
         fadeUnpicked(now, dt)
+        shots.follow(partialTicks, now, dt, updates, shotStyles, shotStyleCount)
         worldLight.frame(world, partialTicks)
         lightOf(world, own)
         for (i in 0 until otherCount) {
             lightOf(world, others[i]!!)
+        }
+        for (i in 0 until shots.size) {
+            lightOf(world, shots.trail(i))
         }
         val hidden = !firstPerson.get() && firstPersonView()
         geometryMetrics.resetFrame()
@@ -461,17 +531,24 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         preparedNow = now
         prepared = true
         passItemCount = 0
-        for (k in 0 until runningCount) {
-            val st = running[k]!!
+        for (k in 0 until drawnCount) {
+            val st = drawn[k]!!
             if (st.passes() == 0 || st.passFailed) {
                 continue
             }
             st.update(frame)
-            if (!hidden) {
-                submitPass(own, st)
+            if (k < runningCount) {
+                if (!hidden) {
+                    submitPass(own, st)
+                }
+                for (i in 0 until otherCount) {
+                    submitPass(others[i], st)
+                }
             }
-            for (i in 0 until otherCount) {
-                submitPass(others[i], st)
+            if (onShots(st)) {
+                for (i in 0 until shots.size) {
+                    if (shots.drawn(i)) submitPass(shots.trail(i), st)
+                }
             }
             submitPass(null, st)
         }
@@ -488,17 +565,24 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         Textures.ensureLoaded()
         RenderState.begin()
         try {
-            for (k in 0 until runningCount) {
-                val st = running[k]!!
+            for (k in 0 until drawnCount) {
+                val st = drawn[k]!!
                 if (st.passes() != 0) {
                     continue
                 }
                 st.update(frame)
-                if (!selfHidden) {
-                    draw(frame, self!!, st, preparedNow, calmNow)
+                if (k < runningCount) {
+                    if (!selfHidden) {
+                        draw(frame, self!!, st, preparedNow, calmNow)
+                    }
+                    for (i in 0 until otherCount) {
+                        draw(frame, others[i]!!, st, preparedNow, calmNow)
+                    }
                 }
-                for (i in 0 until otherCount) {
-                    draw(frame, others[i]!!, st, preparedNow, calmNow)
+                if (onShots(st)) {
+                    for (i in 0 until shots.size) {
+                        if (shots.drawn(i)) draw(frame, shots.trail(i), st, preparedNow, calmNow)
+                    }
                 }
                 st.renderPieces(frame)
                 RenderState.additive()
@@ -533,8 +617,9 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
 
     private fun lightOf(world: World, t: PlayerTrail) {
         val pose = t.pose
-        t.light = frame.lightAt(pose.x, pose.y + 0.9, pose.z)
-        val level = worldLight.level(world, pose.x, pose.y + 0.9, pose.z)
+        val y = middleOf(t)
+        t.light = frame.lightAt(pose.x, y, pose.z)
+        val level = worldLight.level(world, pose.x, y, pose.z)
         t.matLight = worldLight.light(level)
         t.night = worldLight.night(level)
     }
@@ -667,8 +752,14 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
 
     private fun collectRunning() {
         runningCount = runningStyles(running)
+        running.copyInto(drawn, 0, 0, runningCount)
+        drawnCount = runningCount
+        shotStyleCount = if (projectiles.get() || shots.size > 0) shotStyles(shotStyles) else 0
+        for (k in 0 until shotStyleCount) {
+            if (!isDrawn(shotStyles[k]!!)) drawn[drawnCount++] = shotStyles[k]
+        }
         for (i in styles.indices) {
-            val runs = isRunning(styles[i])
+            val runs = isDrawn(styles[i])
             if (ran[i] && !runs) {
                 frame.clearPieces(styles[i].getType())
             }
@@ -676,13 +767,68 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         }
     }
 
-    private fun isRunning(s: TrailStyleBase): Boolean {
-        for (k in 0 until runningCount) {
-            if (running[k] === s) {
+    private fun isDrawn(s: TrailStyleBase): Boolean {
+        for (k in 0 until drawnCount) {
+            if (drawn[k] === s) {
                 return true
             }
         }
         return false
+    }
+
+    private fun onShots(s: TrailStyleBase): Boolean {
+        for (k in 0 until shotStyleCount) {
+            if (shotStyles[k] === s) {
+                return true
+            }
+        }
+        return false
+    }
+
+    internal fun shotStyles(out: Array<TrailStyleBase?>): Int {
+        val picked = shotStyle.get().trail
+        if (picked != null) {
+            out[0] = getStyle(picked)
+            return 1
+        }
+        return sameStyles(out)
+    }
+
+    private fun sameStyles(out: Array<TrailStyleBase?>): Int {
+        val n = runningStyles(out)
+        var kept = 0
+        for (k in 0 until n) {
+            val s = out[k]!!
+            if (s.worksOnShots()) out[kept++] = s
+        }
+        if (kept == 0) {
+            out[kept++] = getStyle(TrailStyle.RIBBON)
+        }
+        return kept
+    }
+
+    internal fun sameStyle(): TrailStyleBase? {
+        val n = runningStyles(mine)
+        for (k in 0 until n) if (mine[k]!!.worksOnShots()) return mine[k]
+        return null
+    }
+
+    internal fun shotTint(own: Int): Int = when {
+        shotColor.get() == ShotColor.ITEM -> own
+        standsIn() -> getSelectedStyle().color.getColor(0.0f, ColorSetting.clock()) or OPAQUE
+        else -> 0
+    }
+
+    private fun standsIn(): Boolean {
+        if (shotStyle.get() != ShotStyle.SAME) {
+            return false
+        }
+        for (k in 0 until runningCount) {
+            if (running[k]!!.worksOnShots()) {
+                return false
+            }
+        }
+        return runningCount > 0
     }
 
     fun runningStyles(out: Array<TrailStyleBase?>): Int {
@@ -707,6 +853,16 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
     private fun hasSomething(): Boolean {
         if (extraPieces.size() > 0 || ringCount > 0) {
             return true
+        }
+        for (i in 0 until shots.size) {
+            if (shots.drawn(i)) {
+                return true
+            }
+        }
+        for (k in runningCount until drawnCount) {
+            if (drawn[k]!!.pieceCount(frame) > 0) {
+                return true
+            }
         }
         for (k in 0 until runningCount) {
             val st = running[k]!!
@@ -944,7 +1100,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
             p.shown = max(0.0f, p.shown - dt / max(0.05f, p.fadeTime))
         }
         val tickSpeed = perTick.toFloat() * 20.0f
-        val teleported = teleport || p.hasLast && jumped(p, tickSpeed, dt)
+        val teleported = teleport || p.hasLast && !p.isShot && jumped(p, tickSpeed, dt)
         p.lastX = p.pose.x
         p.lastY = p.pose.y
         p.lastZ = p.pose.z
@@ -957,7 +1113,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         val on = max(0.25f, minSpeed.getFloat())
         val off = on - min(0.25f, on * 0.1f)
         val fastEnough = p.moveSpeed >= (if (p.growing) off else on)
-        p.growing = canShow && follows(state) && fastEnough && !teleported
+        p.growing = canShow && !teleported && (if (p.isShot) p.flying else follows(state) && fastEnough)
         val sneaking = (state and PathRecorder.SNEAKING) != 0
         p.sneak = approach(p.sneak, if (sneaking && moveSneaking.get()) 1.0f else 0.0f, dt / 0.15f)
         feedPaths(p, teleported, now, styles, count, update)
@@ -1002,13 +1158,16 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
                     continue
                 }
                 maxAge = max(maxAge, st.length.getFloat() * (if (st.whenStop?.get() == TrailStyleBase.WhenStop.FREEZE) 3.6f else 2.6f) + 0.5f)
-                maxLength = max(maxLength, (st.maxLength?.getFloat() ?: 64.0f) + 1.0f)
+                maxLength = max(maxLength, min(64.0f, st.cap(p)) + 1.0f)
             }
-            for (side in 0 until a.sides()) {
+            for (side in 0 until a.sides(p.pose)) {
                 a.place(p.pose, side, point)
                 val r = p.path(a, side)
                 if (p.fed[a.ordinal] != update - 1L) {
                     r.breakRun()
+                }
+                if (p.isShot && r.attached()) {
+                    fillFlight(r, p, now, max(spacing, SHOT_SPACING))
                 }
                 if (teleported) {
                     r.breakRun()
@@ -1021,6 +1180,53 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
             }
             p.fed[a.ordinal] = update
         }
+    }
+
+    private fun fillFlight(r: PathRecorder, p: PlayerTrail, now: Double, gap: Double) {
+        val last = r.count() - 1
+        val since = r.time(last)
+        val corners = if (p.via == null) 0 else p.viaCount
+        var whole = 0.0
+        for (leg in 0..corners) {
+            legTo(p, leg, corners)
+            whole += if (leg == 0) r.sinceLast(corner[0], corner[1], corner[2]) else length(before, corner)
+            corner.copyInto(before)
+        }
+        if (whole < 1.0E-6) return
+        before[0] = r.x(last)
+        before[1] = r.y(last)
+        before[2] = r.z(last)
+        var far = 0.0
+        for (leg in 0..corners) {
+            legTo(p, leg, corners)
+            val long = length(before, corner)
+            val n = min(MOST_BETWEEN, (long / gap).toInt())
+            for (k in 1..n) {
+                val u = k * gap / long
+                val t = since + (now - since) * min(1.0, (far + long * u) / whole)
+                r.feed(
+                    before[0] + (corner[0] - before[0]) * u, before[1] + (corner[1] - before[1]) * u, before[2] + (corner[2] - before[2]) * u,
+                    t, p.speed, p.pose.bodyYaw, p.state, 0.0, true,
+                )
+            }
+            far += long
+            if (leg < corners) {
+                val t = since + (now - since) * min(1.0, far / whole)
+                r.feed(corner[0], corner[1], corner[2], t, p.speed, p.pose.bodyYaw, p.state, gap * 0.5, true)
+            }
+            corner.copyInto(before)
+        }
+    }
+
+    private fun legTo(p: PlayerTrail, leg: Int, corners: Int) {
+        if (leg == corners) point.copyInto(corner) else p.via!!.copyInto(corner, 0, leg * 3, leg * 3 + 3)
+    }
+
+    private fun length(a: DoubleArray, b: DoubleArray): Double {
+        val dx = b[0] - a[0]
+        val dy = b[1] - a[1]
+        val dz = b[2] - a[2]
+        return sqrt(dx * dx + dy * dy + dz * dz)
     }
 
     private fun whenStopped(p: PlayerTrail, s: PlayerTrail.StyleState, st: TrailStyleBase, now: Double, dt: Float) {
@@ -1093,6 +1299,23 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
     }
 
     internal fun draw(f: TrailFrame, p: PlayerTrail, st: TrailStyleBase, now: Double, strength: Float) {
+        if (!p.isShot || f.nearOuter <= 0.0f) {
+            drawTrail(f, p, st, now, strength)
+            return
+        }
+        val inner = f.nearInner
+        val outer = f.nearOuter
+        f.nearOuter = max(outer, SHOT_NEAR)
+        f.nearInner = f.nearOuter * 0.3f
+        try {
+            drawTrail(f, p, st, now, strength)
+        } finally {
+            f.nearInner = inner
+            f.nearOuter = outer
+        }
+    }
+
+    private fun drawTrail(f: TrailFrame, p: PlayerTrail, st: TrailStyleBase, now: Double, strength: Float) {
         val a = st.anchor()
         val s = p.style(st.getType())
         val common = p.shown * strength * (1.0f - sneakDim.getFloat() / 100.0f * p.sneak)
@@ -1101,12 +1324,12 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         }
         val smoothing = if (st.smoothing != null) st.smoothing.getFloat() / 100.0f else 0.0f
         val detail = max(0, curveDetail.get().ordinal - (if (p.reduced) 1 else 0))
-        val cap = st.maxLength?.getFloat() ?: Float.MAX_VALUE
+        val cap = st.cap(p)
         val maxAlong = if (s.retract > 0.0f) min(cap, s.retractFrom * (1.0f - Easing.inOutSine(s.retract))) else cap
         val alpha = s.alpha * common
         val kept = shapeItem
         kept?.startShapes(p, st)
-        for (side in 0 until a.sides()) {
+        for (side in 0 until a.sides(p.pose)) {
             val r = p.paths[a.ordinal][side]
             if (r == null || r.count() == 0) {
                 continue
@@ -1194,7 +1417,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         p.attached = attached
         p.ghost = ghost
         p.alpha = alpha
-        p.widthScale = 1.0f - 0.5f * sneakDim.getFloat() / 100.0f * p.sneak
+        p.widthScale = (1.0f - 0.5f * sneakDim.getFloat() / 100.0f * p.sneak) * p.scale
         p.maxAge = maxAge
         p.style = s
         st.tint = p.teamColor
@@ -1203,7 +1426,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         st.night = if (f.preview) worldLight.previewNight() else p.night
         val pass = drawingPass
         val firstDraw = pass == null || (st.passes() and (pass.bit() - 1)) == 0
-        if (!f.preview && p.self && firstDraw) {
+        if (!f.preview && p.self && !p.isShot && firstDraw) {
             geometryMetrics.measure(shape)
             if (attached && shape.runs > 0) {
                 val last = shape.runEnd[shape.runs - 1] - 1
@@ -1235,6 +1458,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         self = null
         others.fill(null)
         otherCount = 0
+        shots.clear()
         frame.clearPieces(null)
         extraPieces.clear()
         ringCount = 0
@@ -1296,6 +1520,16 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         return "$pick, $show, strength $strength, growing ${o.growing}, reduced ${o.reduced}, team color $team"
     }
 
+    fun shotsForTest(): String {
+        val out = StringBuilder("${shots.size} shot(s)")
+        for (i in 0 until shots.size) {
+            val t = shots.trail(i)
+            val points = t.paths.sumOf { row -> row.sumOf { it?.count() ?: 0 } }
+            out.append(String.format(Locale.ROOT, "; %s %.1f blocks/s, %d points at %.1f %.1f %.1f", if (t.flying) "flying" else "fading", t.speed, points, t.pose.x, t.pose.y, t.pose.z))
+        }
+        return out.toString()
+    }
+
     fun previewButtonForTest(move: Boolean, i: Int) {
         TrailPreviewControls.pressForTest(previews, id, move, i)
     }
@@ -1352,6 +1586,16 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
     enum class OtherColor(private val label: String, private val details: String) : Displayable {
         SAME("Same as mine", "Other players' trails look like yours"),
         TEAM("Team color", "Each player's trail takes their scoreboard team's color (yours when they have none)"),
+        ;
+
+        override fun displayName(): String = label
+
+        override fun description(): String = details
+    }
+
+    enum class ShotColor(private val label: String, private val details: String) : Displayable {
+        STYLE("As the style", "The colors of the trail's style"),
+        ITEM("One for each", "Teal pearls, white snowballs, potions in the color of their effect"),
         ;
 
         override fun displayName(): String = label
@@ -1435,7 +1679,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         override fun passDistanceSq(): Double {
             val pose = trail?.pose ?: return 0.0
             val dx = pose.x - frame.eyeX
-            val dy = pose.y + 0.9 - frame.eyeY
+            val dy = middleOf(trail!!) - frame.eyeY
             val dz = pose.z - frame.eyeZ
             return dx * dx + dy * dy + dz * dz
         }
@@ -1455,6 +1699,9 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
         private const val LOST_SIGHT_TIME = 0.5f
         private const val RINGS = 32
         private const val SHAPE_SLOTS = 4
+        private const val SHOT_SPACING = 0.3
+        private const val MOST_BETWEEN = 64
+        private const val SHOT_NEAR = 5.0f
         private const val OPAQUE = 0xFF000000.toInt()
         private const val WHITE = 0xFFFFFFFF.toInt()
 
@@ -1462,6 +1709,8 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
             BooleanSetting("move.$key", name, description, on).group<BooleanSetting>("When it shows").nested()
 
         private fun flag(on: Boolean, bit: Int): Int = if (on) bit else 0
+
+        private fun middleOf(t: PlayerTrail): Double = t.pose.y + (if (t.isShot) 0.0 else 0.9)
 
         private fun approach(v: Float, target: Float, step: Float): Float = if (v < target) min(target, v + step) else max(target, v - step)
 
@@ -1480,7 +1729,7 @@ class TrailsModule : Module("trails", "Trails", "Effects that follow you as you 
                 return false
             }
             val a = st.anchor()
-            for (side in 0 until a.sides()) {
+            for (side in 0 until a.sides(p.pose)) {
                 val r = p.paths[a.ordinal][side]
                 if (r != null && r.count() > 0) {
                     return true

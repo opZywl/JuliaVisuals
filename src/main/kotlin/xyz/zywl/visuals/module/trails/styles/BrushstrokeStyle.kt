@@ -73,10 +73,10 @@ class BrushstrokeStyle(module: TrailsModule) : TrailStyleBase(
             }
         }
         if (!p.ghost) {
-            if (splatter.getFloat() > 0.0f && !p.reduced && spawnPass(pass)) {
+            if (splatter.getFloat() > 0.0f && !p.reduced && !p.isShot && spawnPass(pass)) {
                 turns(p, f)
             }
-            if (sealOn.get()) {
+            if (sealOn.get() && !p.isShot) {
                 stamp(p, f)
             }
         }
@@ -88,7 +88,7 @@ class BrushstrokeStyle(module: TrailsModule) : TrailStyleBase(
             return
         }
         val n = Math.min(filled, 512)
-        val o = orientation.get()
+        val o = if (p.isShot) Orientation.FACING else orientation.get()
         var last: Double = Double.NaN
         for (j in 0 until n) {
             val i = filled - 1 - j

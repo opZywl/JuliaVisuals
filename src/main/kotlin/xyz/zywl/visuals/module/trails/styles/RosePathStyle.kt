@@ -71,6 +71,8 @@ class RosePathStyle(module: TrailsModule) : TrailStyleBase(
         return FxPass.SOLID.bit()
     }
 
+    override fun worksOnShots(): Boolean = false
+
     protected override fun newStore(): TrailStyleBase.Store {
         return Petals()
     }
