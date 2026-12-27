@@ -30,8 +30,9 @@ open class FvProfiler : Profiler() {
         }
         val parent = top(stack, 1)
         val grand = top(stack, 2)
+        val depth = stack.size
         stack.add(name)
-        Sections.start(name, parent, grand)
+        Sections.start(name, parent, grand, depth)
     }
 
     override fun endSection() {
@@ -49,8 +50,8 @@ open class FvProfiler : Profiler() {
         val parent = top(stack, 1)
         val grand = top(stack, 2)
         Sections.end(name, parent, grand)
-        if (closing && "tick" == parent) {
-            Sections.tickSectionClosed(name)
+        if (closing) {
+            Sections.closed(name, stack.size)
         }
     }
 

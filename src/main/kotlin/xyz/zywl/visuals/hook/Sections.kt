@@ -12,13 +12,11 @@ import xyz.zywl.visuals.module.outline.OutlineHooks
 
 internal object Sections {
     private var failed = false
-    private var tickOpen = false
+    private val gate = TickGate()
 
-    fun start(name: String?, parent: String?, grand: String?) {
+    fun start(name: String?, parent: String?, grand: String?, depth: Int) {
         try {
-            if ("gui" == name && "tick" == parent) {
-                tickOpen = true
-            }
+            gate.opened(name, parent, depth)
             when {
                 "gui" == parent && "gameRenderer" == grand -> HudHooks.sectionStart(name)
                 "level" == parent -> when (name) {
@@ -57,12 +55,10 @@ internal object Sections {
         }
     }
 
-    fun tickSectionClosed(name: String?) {
-        if (Host.forge() || !tickOpen || "gui" == name) {
-            return
+    fun closed(name: String?, depth: Int) {
+        if (!Host.forge() && gate.closes(name, depth)) {
+            Install.onTick()
         }
-        tickOpen = false
-        Install.onTick()
     }
 
     fun end(name: String?, parent: String?, grand: String?) {
