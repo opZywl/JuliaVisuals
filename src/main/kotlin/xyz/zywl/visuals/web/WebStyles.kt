@@ -10,12 +10,14 @@ package xyz.zywl.visuals.web
 import xyz.zywl.visuals.module.Module
 import xyz.zywl.visuals.module.ambience.AmbienceModule
 import xyz.zywl.visuals.module.trails.TrailsModule
+import xyz.zywl.visuals.module.watermark.WaterMarkModule
 import xyz.zywl.visuals.module.weapons.WeaponsModule
 import xyz.zywl.visuals.setting.ModeSetting
 import xyz.zywl.visuals.setting.Setting
 
 object WebStyles {
     internal fun picker(m: Module, tab: Any?, settings: List<Setting>): ModeSetting<*>? {
+        if (m is WaterMarkModule) return null
         for (s in settings) {
             if (s !is ModeSetting<*> || s.owner !== tab) {
                 continue

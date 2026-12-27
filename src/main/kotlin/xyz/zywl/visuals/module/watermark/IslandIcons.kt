@@ -844,6 +844,22 @@ object IslandIcons {
                 g.draw(Ellipse2D.Float(20.0f, 18.0f, 88.0f, 32.0f))
                 g.fill(Ellipse2D.Float(40.0f, 62.0f, 48.0f, 48.0f))
             }
+            Icon.BLOCK -> {
+                val cube = Path2D.Float()
+                cube.moveTo(64.0, 14.0)
+                cube.lineTo(108.0, 39.0)
+                cube.lineTo(108.0, 89.0)
+                cube.lineTo(64.0, 114.0)
+                cube.lineTo(20.0, 89.0)
+                cube.lineTo(20.0, 39.0)
+                cube.closePath()
+                cube.moveTo(20.0, 39.0)
+                cube.lineTo(64.0, 64.0)
+                cube.lineTo(108.0, 39.0)
+                cube.moveTo(64.0, 64.0)
+                cube.lineTo(64.0, 114.0)
+                g.fill(stroke(10.0f).createStrokedShape(cube))
+            }
             Icon.CAPE -> {
                 val cape = Path2D.Float()
                 cape.moveTo(44.0, 30.0)
@@ -1037,6 +1053,7 @@ object IslandIcons {
         WINGS,
         GLASSES,
         HALO,
-        CAPE
+        CAPE,
+        BLOCK
     }
 }

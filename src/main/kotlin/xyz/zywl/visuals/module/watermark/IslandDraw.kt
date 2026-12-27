@@ -15,6 +15,7 @@ import org.lwjgl.opengl.GL11
 import xyz.zywl.visuals.gui.SmoothFont
 import xyz.zywl.visuals.gui.Ui
 import xyz.zywl.visuals.gui.UiProbe
+import xyz.zywl.visuals.render.VisualOrder
 
 internal class IslandDraw {
     @JvmField var ox = 0.0f
@@ -302,7 +303,16 @@ internal class IslandDraw {
     internal fun pixels(size: Float): Int = SmoothFont.pixelSize(size * textU, Ui.px)
 
     @JvmName("width")
-    internal fun width(bold: Boolean, size: Float, s: String?): Float = font(bold).width(s, size * textU, Ui.px) / textU
+    internal fun width(bold: Boolean, size: Float, s: String?): Float =
+        if (s == null) 0.0f else font(bold).width(VisualOrder.of(s).toString(), size * textU, Ui.px) / textU
+
+    @JvmName("fit")
+    internal fun fit(bold: Boolean, size: Float, text: String, room: Float): String {
+        if (width(bold, size, text) <= room) return text
+        var end = Math.min(text.length - 1, LONGEST)
+        while (end > 1 && width(bold, size, text.substring(0, end).trimEnd() + "\u2026") > room) end--
+        return text.substring(0, Math.max(0, end)).trimEnd() + "\u2026"
+    }
 
     @JvmName("digitWidth")
     internal fun digitWidth(bold: Boolean, size: Float): Float = charWidth(bold, size, '0')
@@ -336,7 +346,7 @@ internal class IslandDraw {
                 Ui.registerText(X(x), Y(y + lh * 0.15f), L(tw), L(lh * 0.7f), s.toString())
             }
         }
-        emit(font(bold), size, s, x, y, color, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
+        emit(font(bold), size, VisualOrder.of(s), x, y, color, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
     }
 
     @JvmName("textMiddle")
@@ -559,6 +569,7 @@ internal class IslandDraw {
 
     private companion object {
         const val TEXT_SLOTS = 6
+        const val LONGEST = 240
         const val WINDOWS = 4
 
         fun font(bold: Boolean): SmoothFont = if (bold) Ui.bold!! else Ui.font!!

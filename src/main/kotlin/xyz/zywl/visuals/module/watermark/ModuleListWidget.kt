@@ -158,6 +158,7 @@ internal class ModuleListWidget(private val wm: WaterMarkModule) : Widget(), Sea
         item === wm.fv -> "Always first"
         item === wm.gear -> "Always last \u00b7 quick settings with chat open"
         item === wm.ping && !item.available() -> "shows in multiplayer"
+        item === wm.music && !item.available() -> "shows while a song plays"
         else -> null
     }
 

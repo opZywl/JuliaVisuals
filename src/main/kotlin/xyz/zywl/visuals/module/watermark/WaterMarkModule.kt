@@ -19,8 +19,12 @@ import xyz.zywl.visuals.core.Core
 import xyz.zywl.visuals.core.PresetManager
 import xyz.zywl.visuals.gui.ZywlScreen
 import xyz.zywl.visuals.gui.widget.Widget
+import xyz.zywl.visuals.media.MusicPlayer
+import xyz.zywl.visuals.media.Spectrum
 import xyz.zywl.visuals.module.Module
 import xyz.zywl.visuals.module.watermark.data.SystemStats
+import xyz.zywl.visuals.module.watermark.music.MusicItem
+import xyz.zywl.visuals.module.watermark.music.MusicLook
 import xyz.zywl.visuals.setting.BooleanSetting
 import xyz.zywl.visuals.setting.ColorSetting
 import xyz.zywl.visuals.setting.Displayable
@@ -69,7 +73,6 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
     @JvmField val notifications: BooleanSetting
     @JvmField val notifySections: BooleanSetting
     @JvmField val notifyPresets: BooleanSetting
-    @JvmField val notifyTrack: BooleanSetting
     @JvmField val notifySource: BooleanSetting
     @JvmField val notifyDuration: SliderSetting
     @JvmField val hideF3: BooleanSetting
@@ -94,6 +97,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
     @JvmField internal val system: SystemItem
     @JvmField internal val time: TimeItem
     @JvmField internal val weatherItem: WeatherItem
+    @JvmField internal val music: MusicItem
     @JvmField internal val text: TextItem
     @JvmField internal val gear: SettingsItem
     private val all: MutableList<IslandItem> = ArrayList<IslandItem>()
@@ -109,6 +113,8 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
     @JvmName("isSettingsViewOpen")
     internal fun isSettingsViewOpen(): Boolean = settingsView
     private var moduleRowOpen: Boolean = false
+    private var playerOpen: Boolean = false
+    private val skyLevels: FloatArray = FloatArray(Spectrum.BANDS)
     private var config: ConfigManager? = null
     private var presets: PresetManager? = null
     private var expandRequest: String? = null
@@ -139,7 +145,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
                 return ModuleListWidget(wm)
             }
         }
-        this.order = StringListSetting("order", "Order", "The order of the island's modules.", "user", "server", "fps", "ping", "bps", "xyz", "system", "time", "weather", "text").nested<StringListSetting>()
+        this.order = StringListSetting("order", "Order", "The order of the island's modules.", "user", "server", "fps", "ping", "bps", "xyz", "system", "time", "weather", "music", "text").nested<StringListSetting>()
         this.panelColumns = ModeSetting<PanelColumns>("panelColumns", "Quick Settings Panel: Columns", "With chat open, \u2699 \u203a Modules lists every module in a panel: in how many columns.", PanelColumns::class.java, PanelColumns.AUTO).keywords<ModeSetting<PanelColumns>>("modules panel", "quick settings panel", "columns")
         this.panelLiveValues = BooleanSetting("panelLiveValues", "Quick Settings Panel: Live Values", "The panel's rows show each module's value now (144 fps, 23 ms); off: a short description of each.", true).keywords<BooleanSetting>("modules panel", "quick settings panel", "values")
         this.opacity = SliderSetting("opacity", "Opacity", "How solid the island's background is.", 0.0, 1.0, 0.85, 0.05)
@@ -165,8 +171,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         this.notifications = BooleanSetting("notifications", "Notifications", "Short messages in the island (a section switched, a preset loaded).", true).keywords<BooleanSetting>("toast", "popup", "alert")
         this.notifySections = BooleanSetting("notifySections", "Section Switched", "\"Hit Effect enabled\", \"Glow disabled\".", true)
         this.notifyPresets = BooleanSetting("notifyPresets", "Preset Loaded", "\"Preset 'Tournament' loaded\".", true)
-        this.notifyTrack = BooleanSetting("notifyTrack", "New Song", "The title of each new song (needs the Audio module).", false)
-        this.notifySource = BooleanSetting("notifySource", "Audio Source", "\"Audio source: Chrome\" when another app starts playing.", true)
+        this.notifySource = BooleanSetting("notifySource", "Player Changed", "\"Player: Chrome\" when the music now comes from another app (not when the Music module opens its card).", true)
         this.notifyDuration = SliderSetting("notifyDuration", "Notification Time", "How long each message stays.", 1.0, 6.0, 2.5, 0.1).unit(" s")
         this.hideF3 = BooleanSetting("hideF3", "Hide with F3", "The island steps aside while the debug screen is open.", true)
         this.hideTab = BooleanSetting("hideTab", "Hide with Tab List", "The island steps aside while you hold the player list key.", true)
@@ -181,7 +186,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
             }
         })
         this.soundNowPlaying = BooleanSetting("soundNowPlaying", "Now Playing", "A soft pop when the island shows a new song.", false).keywords<BooleanSetting>(*SOUND_WORDS).preview(this.sample(Notice.Kind.TRACK))
-        this.soundOther = BooleanSetting("soundOther", "Other Notifications", "A soft pop for the island's other messages, like \"Audio source: Chrome\" when it changes by itself. Notices of changes you make yourself (a section, a preset) stay silent.", true).keywords<BooleanSetting>(*SOUND_WORDS).preview(this.sample(Notice.Kind.SOURCE))
+        this.soundOther = BooleanSetting("soundOther", "Other Notifications", "A soft pop for the island's other messages, like \"Player: Chrome\" when the music comes from another app. Notices of changes you make yourself (a section, a preset) stay silent.", true).keywords<BooleanSetting>(*SOUND_WORDS).preview(this.sample(Notice.Kind.SOURCE))
         this.soundClicks = BooleanSetting("soundClicks", "Island Clicks", "Clicks and switch blips for the island's buttons (with chat open).", true).keywords<BooleanSetting>(*SOUND_WORDS).preview(object : Runnable {
             override fun run() {
                 ModSounds.preview(Sfx.CLICK, this@WaterMarkModule.islandVolume.getFloat() / 100.0f)
@@ -202,6 +207,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         this.system = this.register(SystemItem(this), false)
         this.time = this.register(TimeItem(this), true)
         this.weatherItem = this.register(WeatherItem(this), false)
+        this.music = this.register(MusicItem(this), true)
         this.text = this.register(TextItem(this), false)
         this.gear = this.register(SettingsItem(this), true)
         this.add(this.previewRow)
@@ -239,7 +245,6 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         val notifyOn: BooleanSupplier = BooleanSupplier { this@WaterMarkModule.notifications.get() }
         this.add(this.notifySections.group<Setting>("Motion").visibleWhen<Setting>(notifyOn))
         this.add(this.notifyPresets.group<Setting>("Motion").visibleWhen<Setting>(notifyOn))
-        this.add(this.notifyTrack.group<Setting>("Motion").visibleWhen<Setting>(notifyOn))
         this.add(this.notifySource.group<Setting>("Motion").visibleWhen<Setting>(notifyOn))
         this.add(this.notifyDuration.group<Setting>("Motion").visibleWhen<Setting>(notifyOn))
         this.add(this.hideF3.group<Setting>("Visibility"))
@@ -317,6 +322,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         this.settingsView = !this.settingsView
         if (this.settingsView) {
             this.moduleRowOpen = false
+            this.playerOpen = false
         }
         this.islandWhoosh()
     }
@@ -337,16 +343,61 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         this.moduleRowOpen = open
     }
 
+    @JvmName("openPlayer")
+    internal fun openPlayer(open: Boolean) {
+        val shown = this.playerOpen || this.music.wantsCard(ClientClock.millis())
+        this.playerOpen = open
+        if (!open) this.music.closeCard()
+        if (open != shown) this.islandWhoosh()
+    }
+
+    @JvmName("pinPlayer")
+    internal fun pinPlayer() {
+        this.playerOpen = true
+    }
+
+    @JvmName("wantsPlayer")
+    internal fun wantsPlayer(nowMs: Long): Boolean =
+        this.isShown(this.music) && (this.playerOpen && this.music.song() != null || this.music.wantsCard(nowMs))
+
+    @JvmName("songCard")
+    internal fun songCard() {
+        if (this.islandSounds.get() && this.soundNowPlaying.get()) {
+            ModSounds.island(Sfx.NOTIFY, 1.0f, this.islandVolume.getFloat() / 100.0f)
+        }
+    }
+
+    @JvmName("songMessage")
+    internal fun songMessage(text: String) {
+        val n = Notice(Notice.Kind.TRACK, "track", text, 0, IslandIcons.Icon.NOTE, null).sound(Sfx.NOTIFY)
+        if (this.notices.current()?.key == n.key && this.notifications.get() && this.isEnabled) {
+            this.notices.replace(n, ClientClock.millis())
+        } else {
+            this.post(n)
+        }
+    }
+
+    @JvmName("playerChanged")
+    internal fun playerChanged(player: String) {
+        this.post(Notice(Notice.Kind.SOURCE, "source", "Player: " + player, 0, IslandIcons.Icon.APP, null).sound(Sfx.NOTIFY))
+    }
+
     @JvmName("openMenuAtModules")
     internal fun openMenuAtModules(item: IslandItem?) {
         this.settingsView = false
         this.moduleRowOpen = false
+        this.playerOpen = false
         ZywlScreen.openAt(this.id, if (item == null) null else "module:" + item.id, if (item == null) "modules" else null)
     }
 
     override fun onScreenKey(screen: GuiScreen?): Boolean {
-        if (this.isModulesRowOpen() && Keyboard.getEventKeyState() && Keyboard.getEventKey() == 1 && ChatDetect.isChat(screen)) {
+        if (!Keyboard.getEventKeyState() || Keyboard.getEventKey() != Keyboard.KEY_ESCAPE || !ChatDetect.isChat(screen)) return false
+        if (this.isModulesRowOpen()) {
             this.openModulesRow(false)
+            return true
+        }
+        if (this.playerOpen && this.wantsPlayer(ClientClock.millis())) {
+            this.openPlayer(false)
             return true
         }
         return false
@@ -539,9 +590,6 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
             Notice.Kind.PRESET -> {
                 if (!this.notifyPresets.get()) return
             }
-            Notice.Kind.TRACK -> {
-                if (!this.notifyTrack.get()) return
-            }
             Notice.Kind.SOURCE -> {
                 if (!this.notifySource.get()) return
             } else -> Unit
@@ -661,7 +709,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
             Notice.Kind.TRACK -> {
                 n = Notice(kind, "sample", "A new song  \u2014  An artist", 0, IslandIcons.Icon.NOTE, null).sound(Sfx.NOTIFY)
             } else -> {
-                n = Notice(Notice.Kind.SOURCE, "sample", "Audio source: Chrome", 0, IslandIcons.Icon.APP, null).sound(Sfx.NOTIFY)
+                n = Notice(Notice.Kind.SOURCE, "sample", "Player: Chrome", 0, IslandIcons.Icon.APP, null).sound(Sfx.NOTIFY)
             }
         }
         n.preview = true
@@ -725,6 +773,7 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         IslandCheck.tick()
         if (!this.island.isInteractive() && !IslandCheck.isRunning()) {
             this.settingsView = false
+            this.playerOpen = false
         }
     }
 
@@ -745,14 +794,27 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         }
     }
 
-    fun wantLevelsForSky(on: Boolean) {}
+    fun wantLevelsForSky(on: Boolean) {
+        if (on) MusicPlayer.want(this.music.source.get(), true)
+    }
 
-    fun musicUnavailableReason(): String {
-        return "Needs the WaterMark's Audio module, which this offline build does not include"
+    fun musicUnavailableReason(): String? = when {
+        !MusicPlayer.isSupported() || MusicPlayer.state() == MusicPlayer.State.UNAVAILABLE -> "Needs Windows 10 or 11, whose media controls tell which app plays"
+        !MusicPlayer.canHear() -> "Needs Windows 10 version 2004 or newer to hear the player"
+        else -> null
     }
 
     fun musicBass(): Float {
-        return -1.0f
+        return if (MusicPlayer.hears()) MusicPlayer.levels(this.skyLevels, 0.0) else -1.0f
+    }
+
+    override fun optionArtHeight(setting: Setting?): Float = if (setting === this.music.look) 26.0f else 0.0f
+
+    override fun drawOptionArt(
+        setting: Setting?, option: Enum<*>?, x: Float, y: Float, w: Float, h: Float,
+        time: Double, selected: Boolean, accent: Int
+    ) {
+        if (option is MusicLook) this.music.menu.drawLook(option, x, y, w, h)
     }
 
     override fun onRenderHud(partialTicks: Float) {
@@ -775,12 +837,16 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
 
     protected override fun onDisable() {
         this.stats.stop()
+        MusicPlayer.stop()
+        this.music.forget()
         this.clearNotices()
         this.settingsView = false
+        this.playerOpen = false
     }
 
     fun shutdown() {
         this.stats.stop()
+        MusicPlayer.stop()
     }
 
     override fun getAccentColor(time: Double): Int {
@@ -1129,19 +1195,6 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         }
     }
 
-    enum class VisStyle private constructor(private val displayName: String, private val description: String): Displayable {
-        BARS("Bars", "Five bars dancing to the music"),
-        BASS_PULSE("Bass Pulse", "A dot that pulses with the bass");
-
-        override fun displayName(): String {
-            return this.displayName
-        }
-
-        override fun description(): String {
-            return this.description
-        }
-    }
-
     enum class WeatherSource private constructor(private val displayName: String, private val description: String): Displayable {
         INGAME("In-game", "The world's own weather (no internet)"),
         REAL("Real", "Your city's weather from Open-Meteo");
@@ -1165,44 +1218,6 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
 
         override fun description(): String {
             return this.description
-        }
-    }
-
-    enum class SourcePref private constructor(private val displayName: String, private val description: String): Displayable {
-        CURRENT("Current", "The player Windows shows in its media controls"),
-        RECENT("Most Recent", "The player that started playing last"),
-        ONLY("Only These Apps", "Only the apps in your list below");
-
-        override fun displayName(): String {
-            return this.displayName
-        }
-
-        override fun description(): String {
-            return this.description
-        }
-
-        @JvmName("wire")
-        internal fun wire(): String {
-            return if (this == CURRENT) "current" else (if (this == RECENT) "recent" else "only")
-        }
-    }
-
-    enum class Listen private constructor(private val displayName: String, private val description: String): Displayable {
-        EXCEPT_IGNORED("All but Ignored", "Every app's sound except the ignored apps (and Minecraft)"),
-        MEDIA_APP("Media App Only", "Only the app that plays the music"),
-        ALL("All System Audio", "Everything you hear (Minecraft too)");
-
-        override fun displayName(): String {
-            return this.displayName
-        }
-
-        override fun description(): String {
-            return this.description
-        }
-
-        @JvmName("wire")
-        internal fun wire(): String {
-            return if (this == EXCEPT_IGNORED) "except" else (if (this == MEDIA_APP) "media" else "all")
         }
     }
 
@@ -1252,7 +1267,6 @@ class WaterMarkModule : Module("watermark", "WaterMark", "A dynamic island at th
         internal const val RED: Int = -43674
         private const val MAX_QUEUED: Int = 6
         private const val OLD_LOGO_COLOR: String = "fvColor"
-        private const val SOURCE_CLICK_MS: Long = 3000L
         private val SOUND_WORDS:Array<String> = arrayOf<String>("sound", "sounds", "audio", "volume", "mute", "sfx")
 
         @JvmStatic

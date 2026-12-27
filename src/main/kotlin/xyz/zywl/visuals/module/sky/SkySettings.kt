@@ -102,7 +102,7 @@ class SkySettings(
 
     @JvmField
     val reactMusic = add(
-        BooleanSetting(id("reactMusic"), "React to Music", "The sky pulses brighter and moves faster on the bass of the music you play (heard by the WaterMark's Audio module; game sounds and ignored apps never count).", false),
+        BooleanSetting(id("reactMusic"), "React to Music", "The sky pulses brighter and moves faster on the bass of the song you play (Spotify or another player; the game's own sounds never count). With Reduce Flashing on, it only moves faster.", false),
         "Music"
     ) {
         keywords<Setting>("audio", "beat", "bass", "pulse", "visualizer")

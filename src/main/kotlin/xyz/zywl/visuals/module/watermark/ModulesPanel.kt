@@ -13,7 +13,7 @@ import xyz.zywl.visuals.gui.UiProbe
 import xyz.zywl.visuals.render.ColorUtil
 import xyz.zywl.visuals.render.Easing
 
-internal class ModulesPanel(private val wm: WaterMarkModule) {
+internal class ModulesPanel(private val wm: WaterMarkModule) : IslandPanel {
     private val items = ArrayList<IslandItem>()
     private val details = ArrayList<String>()
     private val setup = ArrayList<Boolean>()
@@ -104,9 +104,7 @@ internal class ModulesPanel(private val wm: WaterMarkModule) {
     private fun colWidth(s: IslandStyle, detailShare: Float): Float =
         s.icon + s.gap + nameW + s.gap * 2.0f + detailW * detailShare + s.gap * 2.0f + switchW(s)
 
-    @JvmName("measure")
-    @Suppress("UNUSED_PARAMETER") // The existing Java contract includes the screen height.
-    internal fun measure(d: IslandDraw, s: IslandStyle, sw: Float, sh: Float, minW: Float, maxH: Float): FloatArray {
+    override fun measure(d: IslandDraw, s: IslandStyle, sw: Float, sh: Float, minW: Float, maxH: Float): FloatArray {
         collect()
         refreshDetails()
         val n = items.size
@@ -156,8 +154,7 @@ internal class ModulesPanel(private val wm: WaterMarkModule) {
     @JvmName("scroll")
     internal fun scroll(): Float = scroll
 
-    @JvmName("draw")
-    internal fun draw(
+    override fun draw(
         d: IslandDraw, s: IslandStyle, x: Float, y: Float, w: Float, h: Float,
         headerA: Float, rowsT: Float, rowsA: Float, hover: IslandItem.Hit, dt: Float
     ) {
@@ -298,8 +295,7 @@ internal class ModulesPanel(private val wm: WaterMarkModule) {
         drawSwitch(d, s, sx, sy, sw, sh, an[0], accent)
     }
 
-    @JvmName("hit")
-    internal fun hit(mx: Float, my: Float, s: IslandStyle, hit: IslandItem.Hit): Boolean {
+    override fun hit(mx: Float, my: Float, s: IslandStyle, hit: IslandItem.Hit): Boolean {
         if (mx < px || mx > px + pw || my < py || my > py + ph) return false
         val cy = py + headerH / 2.0f
         val ch = s.height * 0.72f
@@ -350,8 +346,7 @@ internal class ModulesPanel(private val wm: WaterMarkModule) {
         return true
     }
 
-    @JvmName("wheel")
-    internal fun wheel(dwheel: Int): Boolean {
+    override fun wheel(dwheel: Int): Boolean {
         if (scrollMax <= 0.5f || dwheel == 0) return false
         scrollTarget = Math.max(0.0f, Math.min(scrollMax, scrollTarget - Math.signum(dwheel.toFloat()) * (rowH + rowGap) * 2.0f))
         return true

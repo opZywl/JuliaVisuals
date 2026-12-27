@@ -18,6 +18,7 @@ import xyz.zywl.visuals.hud.HudEditor
 import xyz.zywl.visuals.hud.HudGlint
 import xyz.zywl.visuals.hud.HudPanel
 import xyz.zywl.visuals.module.ui.UiHooks
+import xyz.zywl.visuals.module.watermark.music.MusicCard
 import xyz.zywl.visuals.render.ColorUtil
 import xyz.zywl.visuals.render.Easing
 import xyz.zywl.visuals.setting.ColorSetting
@@ -33,7 +34,9 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
     private val d = IslandDraw()
     private val s = IslandStyle()
     private val settings: SettingsView
-    private val panel: ModulesPanel
+    private val modules: ModulesPanel
+    private val card: MusicCard
+    private var panel: IslandPanel
     private val hover = IslandItem.Hit()
     private var lastNanos = 0L
     private var idleFrame = -1L
@@ -70,6 +73,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
     private var grownFrom = 0.0f
     private var barPillW = 0.0f
     private var pillX = 0.0f
+    private var barX = 0.0f
     private var pillY = 0.0f
     private var pillW = 0.0f
     private var pillH = 0.0f
@@ -129,7 +133,9 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
 
     init {
         settings = SettingsView(wm)
-        panel = ModulesPanel(wm)
+        modules = ModulesPanel(wm)
+        card = MusicCard(wm.music, wm.music.view)
+        panel = modules
         grow.snap(0.0f)
     }
 
@@ -142,7 +148,11 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
     }
 
     fun modulesPanel(): ModulesPanel {
-        return panel
+        return modules
+    }
+
+    private fun cardOpen(): Boolean {
+        return panel === card && (panelWanted || grow.value > 0.02f)
     }
 
     private fun panelShowing(): Boolean {
@@ -220,6 +230,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
                 pressedOnIsland = true
                 return true
             }
+            wm.openPlayer(false)
             return false
         }
         pressedOnIsland = true
@@ -251,7 +262,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         interactiveNow = over
         d.place(x, y, u, u)
         update(0.0f, 0.0f)
-        val fit = Math.min(1.0f, (w - 28.0f) / Math.max(1.0f, pillW * u))
+        val fit = Math.min(1.0f, Math.min((w - 28.0f) / Math.max(1.0f, pillW * u), (h - 8.0f) / Math.max(1.0f, pillH * u)))
         val uu = u * fit
         val boxW = w / uu
         val boxH = h / uu
@@ -515,10 +526,11 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         normalW = sum
         val notice = wm.notice(nowMs)
         val settingsOpen = wm.isSettingsViewOpen()
-        val want = if (settingsOpen) SETTINGS else notice ?: NORMAL
-        if (settingsOpen && notice != null) capsule = notice
-        capsuleA = Easing.approach(capsuleA, if (settingsOpen && notice != null) 1.0f else 0.0f, 14.0f, dt)
-        if (capsuleA < 0.01f && (!settingsOpen || notice == null)) capsule = null
+        val busy = settingsOpen || cardOpen()
+        val want = if (settingsOpen) SETTINGS else if (busy) NORMAL else notice ?: NORMAL
+        if (busy && notice != null) capsule = notice
+        capsuleA = Easing.approach(capsuleA, if (busy && notice != null) 1.0f else 0.0f, 14.0f, dt)
+        if (capsuleA < 0.01f && (!busy || notice == null)) capsule = null
         if (want !== layer) {
             oldLayer = layer
             layer = want
@@ -542,7 +554,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         pillW = s.endPad + fvBlock + middleW + gear.width.value + s.endPad
         pillH = s.height
         barPillW = pillW
-        updatePanel(settingsOpen, sw, sh, omega, speed)
+        updatePanel(settingsOpen, nowMs, sw, sh, omega, speed)
         val a = wm.anchor.get()
         if (shownAnchor == null) {
             shownAnchor = a
@@ -556,8 +568,15 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         }
     }
 
-    private fun updatePanel(settingsOpen: Boolean, sw: Float, sh: Float, omega: Float, speed: Float) {
-        val open = settingsOpen && wm.isModulesRowOpen()
+    private fun updatePanel(settingsOpen: Boolean, nowMs: Long, sw: Float, sh: Float, omega: Float, speed: Float) {
+        val wanted: IslandPanel? = if (settingsOpen) modules.takeIf { wm.isModulesRowOpen() } else card.takeIf { wm.wantsPlayer(nowMs) }
+        if (wanted != null && wanted !== panel && !panelWanted && grow.value <= 0.02f) panel = wanted
+        val open = wanted != null && wanted === panel
+        val song = panel === card
+        if (song) {
+            if (open && !panelWanted) card.start(interactiveNow) else card.buttons(interactiveNow)
+            if (interactiveNow && !lastMx.isNaN() && onIsland(lastMx, lastMy)) wm.music.holdCard(nowMs)
+        }
 
         if (open && !panelWanted) {
             panelWanted = true
@@ -574,7 +593,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
                 grow.update(1.0f, omega, dt)
             }
             val g = Easing.clamp01(grow.value)
-            panelHeaderA = Easing.clamp01((g - 0.6f) / 0.3f)
+            panelHeaderA = if (song) Easing.clamp01((g - 0.35f) / 0.4f) else Easing.clamp01((g - 0.6f) / 0.3f)
             if (g >= 0.6f) {
                 panelRowsT = if (rowsStarted) panelRowsT + dt * speed else 0.0f
                 rowsStarted = true
@@ -583,16 +602,14 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
                 panelRowsA = 0.0f
             }
         } else {
-            val rate = if (settingsOpen) 0.08f else 0.04f
+            val rate = if (song) 0.16f else if (settingsOpen) 0.08f else 0.04f
             panelHeaderA = Math.max(0.0f, panelHeaderA - dt / (rate / speed))
             panelRowsA = Math.min(panelRowsA, panelHeaderA)
             if (panelHeaderA <= 0.0f || !settingsOpen) {
                 grow.update(0.0f, omega, dt)
             }
-            if (grow.value <= 0.02f) {
-                grow.snap(0.0f)
-                barFade = Math.min(1.0f, barFade + dt / (0.1f / speed))
-            }
+            if (grow.value <= 0.02f) grow.snap(0.0f)
+            if (grow.value <= if (song) 0.28f else 0.0f) barFade = Math.min(1.0f, barFade + dt / (if (song) 0.16f else 0.1f) * speed)
         }
         val g = Easing.clamp01(grow.value)
         if (g <= 5.0E-4f && !panelWanted) {
@@ -741,7 +758,9 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         pillW = Math.round(pillW * pu) / pu
         pillH = Math.round(pillH * pu) / pu
         cy = if (align.isBottom()) pillY + pillH - s.height / 2.0f else pillY + s.height / 2.0f
-        middleX = pillX + s.endPad + fvBlock
+        val spare = if (grow.value > 0.001f) pillW - barPillW else 0.0f
+        barX = pillX + (if (align.isLeft()) 0.0f else if (align.isRight()) spare else spare / 2.0f)
+        middleX = barX + s.endPad + fvBlock
         gearX = middleX + middleW
         s.span(pillX, pillW)
         laidOut = true
@@ -781,7 +800,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
             hw = hover.w
             hh = hover.h
         }
-        val rowHover = hover.action >= 610 && hover.action < 700
+        val rowHover = hover.action >= 610 && hover.action < MusicCard.ACT_END
 
         if (hoverA > 0.01f && hw > 0.0f && !rowHover) {
             val hr = Math.min(hh / 2.0f, r - 2.0f)
@@ -789,11 +808,45 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
             d.roundRect(hx, hy + slide, hw, hh, hr, col)
         }
         val bar = alpha * barFade
+        val tight = bar > 0.002f && grow.value > 0.001f
+        if (tight) {
+            d.flush()
+            Ui.pushScissor(d.X(x), d.Y(y), d.L(w), d.L(h))
+        }
+        try {
+            drawBar(bar, c)
+            if (tight) d.flush()
+        } finally {
+            if (tight) Ui.popScissor()
+        }
+        d.setAlpha(alpha)
+        if (grow.value > 0.001f && (panelHeaderA > 0.002f || panelRowsA > 0.002f)) {
+            d.flush()
+            Ui.pushScissor(d.X(x), d.Y(y), d.L(w), d.L(h))
+            try {
+                card.upward = align.isBottom()
+                card.aside = if (align.isLeft()) 0.0f else if (align.isRight()) 1.0f else 0.5f
+                panel.draw(d, s, x, y, w, h, panelHeaderA, panelRowsT, panelRowsA, hover, dt)
+                d.flush()
+            } finally {
+                Ui.popScissor()
+            }
+            d.setAlpha(alpha)
+        }
+        if (wm.outline.get()) {
+            d.outlineUnclipped(x, y, w, h, r, onePx, s.outline)
+        }
+        d.flush()
+        drawGlint(x, y, w, h, r, alpha)
+        drawCapsule(alpha, slide)
+    }
+
+    private fun drawBar(bar: Float, c: Float) {
         val bh = s.height
-        val mX = x + s.endPad + fvBlock
+        val mX = barX + s.endPad + fvBlock
         if (bar > 0.002f) {
-            d.setAlpha(bar)
-            wm.fv.draw(d, s, x + s.endPad + wm.fv.lead(s), c)
+            d.setAlpha(bar * uncovered(pillX - barX))
+            wm.fv.draw(d, s, barX + s.endPad + wm.fv.lead(s), c)
             d.pushWindow(mX, mX + middleW, 6.0f)
             val e = Easing.inOutSine(mix)
             oldLayer?.let { drawLayer(it, mX, c, bar * (1.0f - e), 1.0f - 0.08f * e, false) }
@@ -818,7 +871,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
                     d.hairline(gX, c - bh * 0.25f, bh * 0.5f, ColorUtil.mulAlpha(s.separator, gear.presence))
                 }
                 val full = s.pad + gear.measure(d, s) + s.pad
-                d.setAlpha(bar * gear.presence)
+                d.setAlpha(bar * gear.presence * uncovered(barX + barPillW - pillX - pillW))
                 if (gw < full - 0.5f) {
                     d.pushWindow(gX, gX + gw, 3.0f)
                     gear.draw(d, s, gX + (gw - full) / 2.0f + s.pad, c)
@@ -828,25 +881,9 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
                 }
             }
         }
-        d.setAlpha(alpha)
-        if (grow.value > 0.001f && (panelHeaderA > 0.002f || panelRowsA > 0.002f)) {
-            d.flush()
-            Ui.pushScissor(d.X(x), d.Y(y), d.L(w), d.L(h))
-            try {
-                panel.draw(d, s, x, y, w, h, panelHeaderA, panelRowsT, panelRowsA, hover, dt)
-                d.flush()
-            } finally {
-                Ui.popScissor()
-            }
-            d.setAlpha(alpha)
-        }
-        if (wm.outline.get()) {
-            d.outlineUnclipped(x, y, w, h, r, onePx, s.outline)
-        }
-        d.flush()
-        drawGlint(x, y, w, h, r, alpha)
-        drawCapsule(alpha, slide)
     }
+
+    private fun uncovered(outside: Float): Float = Easing.clamp01(1.0f - (outside - 1.0f) / (s.endPad * 1.3f))
 
     fun glintForTest(progress: Float) {
         HudGlint.progressOverride = progress
@@ -938,7 +975,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         }
         val a = alpha * capsuleA
         val w = noticeWidth(n)
-        val h = pillH * 0.84f
+        val h = s.height * 0.84f
         val x = pillX + (pillW - w) / 2.0f
         val below = !align.isBottom()
         val y = if (below) pillY + pillH + 6.0f + slide - 4.0f * (1.0f - capsuleA) else pillY - 6.0f - h + slide + 4.0f * (1.0f - capsuleA)
@@ -1007,7 +1044,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         }
         if (panelShowing()) return panel.hit(mx, my, s, h)
         if (grow.value > 0.02f || barFade < 0.98f) return false
-        if (mx < middleX) return wm.fv.hit(mx, my, pillX + s.endPad + wm.fv.lead(s), cy, s, h)
+        if (mx < middleX) return wm.fv.hit(mx, my, barX + s.endPad + wm.fv.lead(s), cy, s, h)
         val gear: IslandItem = wm.gear
         if (mx >= gearX && gear.blockW > 0.0f) return gear.hit(mx, my, gearX + s.pad, cy, s, h)
         if (layer === SETTINGS) return settings.hit(mx, my, layerX, cy, s, h)
@@ -1045,8 +1082,11 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
             val currentCapsule = capsule
             val notice = if (currentCapsule != null && capW > 0.0f && my >= capY && my <= capY + capH) currentCapsule else layer as? WaterMarkModule.Notice
             notice?.action?.run()
-        } else if (h.action >= 600 && h.action < 700) {
-            panel.click(h.action)
+        } else if (h.action >= ModulesPanel.ACT_BACK && h.action < ModulesPanel.ACT_END) {
+            modules.click(h.action)
+        } else if (h.action >= MusicCard.ACT_TOGGLE && h.action < MusicCard.ACT_END) {
+            wm.pinPlayer()
+            card.click(h.action, mx)
         } else if (h.action >= 100) {
             settings.click(h.action)
         }
@@ -1084,7 +1124,8 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
             return
         }
         val size = s.small
-        val w = d.width(false, size, text) + 16.0f
+        val shown = d.fit(false, size, text, sw - 24.0f)
+        val w = d.width(false, size, shown) + 16.0f
         val h = d.lineHeight(false, size) + 10.0f
         val below = !align.isBottom()
         val x = Math.max(4.0f, Math.min(sw - w - 4.0f, mx + 10.0f))
@@ -1094,7 +1135,7 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
         d.shadow(x, y + 2.0f, w, h, 6.0f, 8.0f, if (s.light) 0x40000000 else -2013265920)
         d.roundRectUnclipped(x, y, w, h, 6.0f, if (s.light) -117440513 else -233301212)
         d.outlineUnclipped(x, y, w, h, 6.0f, 1.0f / p, s.outline)
-        d.textMiddle(false, size, text, x + 8.0f, y + h / 2.0f, s.text)
+        d.textMiddle(false, size, shown, x + 8.0f, y + h / 2.0f, s.text)
         d.flush()
         d.setAlpha(1.0f)
     }
@@ -1155,16 +1196,16 @@ internal class IslandRenderer(private val wm: WaterMarkModule) {
     }
 
     fun panelForTest(): FloatArray {
-        val l = panel.layoutForTest()
+        val l = modules.layoutForTest()
         return floatArrayOf(l[0], l[1], l[2], l[3], l[4], l[5], grow.value, panelHeaderA, panelRowsA, pillX, pillY, pillW, pillH)
     }
 
     fun panelRowForTest(id: String?): FloatArray? {
-        return panel.rowForTest(id, s)
+        return modules.rowForTest(id, s)
     }
 
     fun panelButtonsForTest(): FloatArray? {
-        return panel.buttonsForTest(s)
+        return modules.buttonsForTest(s)
     }
 
     fun blockForTest(item: IslandItem): FloatArray {

@@ -111,10 +111,7 @@ class SkyModule : Module("dynamic_skies", "Dynamic Skies", "Living, animated ski
     private var pickB = 0
 
     init {
-        val noMusic = Supplier<String> {
-            val watermark = Core.instance!!.waterMark
-            if (watermark == null) "Needs the WaterMark's Audio module" else watermark.musicUnavailableReason()
-        }
+        val noMusic = Supplier<String> { Core.instance!!.waterMark?.musicUnavailableReason() }
         style = add(
             SkyStyleSetting(this).group<SkyStyleSetting>("Sky")
                 .keywords<SkyStyleSetting>("animated sky", "sky", "skybox", "dynamic skies", "style", "background")
@@ -584,7 +581,7 @@ class SkyModule : Module("dynamic_skies", "Dynamic Skies", "Living, animated ski
         f.brightness = brightnessOf(s)
         f.saturation = settings.saturation.getFloat()
         f.contrast = settings.contrast.getFloat()
-        f.beat = pulseOf(settings)
+        f.beat = if (Core.instance!!.isReduceFlashing) 0.0f else pulseOf(settings)
         f.spin = spinAngles[i].toFloat()
         f.clouds = if (settings.clouds.get() == Clouds.STYLE) 1.0f else 0.0f
         f.sunOwn = if (settings.sunMoon.get() == Element.STYLE) 1.0f else 0.0f
