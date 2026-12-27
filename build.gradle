@@ -129,6 +129,8 @@ def juliaManifest = [
     "Specification-Version": project.version,
     "Implementation-Title": mod_name,
     "Implementation-Version": project.version,
+    "Implementation-Vendor": "Lucas Lima (Zywl)",
+    "Implementation-URL": "https://github.com/opZywl/JuliaVisuals",
     "Zavz-Entry-Class": "xyz.zywl.visuals.injection.Loader",
     "Zywl-Payload-Class": "xyz.zywl.visuals.bootstrap.ZavzBootstrap",
     "Zywl-Supported-Runtime": "Lunar Client 1.8.9, Minecraft Forge 1.8.9"
