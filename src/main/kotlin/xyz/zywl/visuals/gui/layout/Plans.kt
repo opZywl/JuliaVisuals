@@ -25,6 +25,7 @@ internal object Plans {
         "ui" -> ui()
         "misc" -> misc()
         "cosmetics" -> cosmetics()
+        "block_outline" -> blockOutline()
         else -> null
     }
 
@@ -79,6 +80,19 @@ internal object Plans {
         shared.`when`().add("inventory", "hideCape")
         shared.advanced().add("matchLighting", "minBrightness", "*")
         p.notSwitch("*.style")
+        return p
+    }
+
+    @JvmStatic
+    private fun blockOutline(): Plan {
+        val p = Plan()
+        val s = p.main
+        s.main().add("style")
+        s.colors().add("*:color", "signatureColors")
+        s.size().add("*.thickness", "*.glow", "*.fill", "faces", "opacity")
+        s.motion().add("*.speed", "between", "slide")
+        s.`when`().add("breaking", "burst", "join")
+        s.options().add("*")
         return p
     }
 
@@ -149,9 +163,15 @@ internal object Plans {
         s.motion().add("*.whenStop", "*.speedScaling", "*.smoothing", "*.fadeCurve", "*.animSpeed", "*.followWind")
         s.`when`().add("showFor", "maxDistance", "skipTeammates", "fairPlay", "movement", "minSpeed", "sneakDim", "firstPerson", "calm")
         s.options().add("*.anchor", "*")
-        s.extras().add("sprintBurst", "bubbles", "swingTrails")
+        s.extras().add(">shots", "sprintBurst", "bubbles", "swingTrails")
         s.advanced().add("lighting", "matchLighting", "minBrightness", "nightVisibility", "nearFade", "maxPlayers", "detailOthers", "sampleSpacing", "curveDetail", "pieceCap")
         p.notSwitch("style")
+        val shots = p.sub("shots", "Projectiles", "What you shoot and throw leaves a trail too: arrows, ender pearls, snowballs, potions and more.")
+        shots.main().add("projectiles", "projectiles.style")
+        shots.colors().add("projectiles.colors")
+        shots.size().add("projectiles.size", "projectiles.length")
+        shots.`when`().add("projectiles.kinds")
+        p.label("projectiles.style", "Style").label("projectiles.colors", "Colors").label("projectiles.size", "Size").label("projectiles.length", "Length")
         p.data("move.*", "the Movement row's switches").data("*.on", "each style's on/off pill on its card (Combine Styles)")
         return p
     }
@@ -289,7 +309,11 @@ internal object Plans {
         p.sub("module:time", "Local Time", "Your clock.").main().add("time.*")
         p.sub("module:weather", "Local Weather", "The weather where you are, or the game's.").main().add("weather.*", "@Weather")
         p.sub("module:text", "Custom Text", "A text of your own.").main().add("text.*")
-        p.sub("module:audio", "Audio", "What's playing on your computer, with controls.").main().add("@Audio")
+        val music = p.sub("module:music", "Music", "The song Spotify is playing, with bars that follow its sound.")
+        music.main().add("music.now", "music.look", "music.color", "music.tail")
+        music.feature("Text").add("music.text", "music.room", "music.scroll", "music.time", "music.progress")
+        music.feature("New song").add("music.news", "music.newsTime")
+        music.feature("Player").add("music.source", "music.paused", "music.follow", "music.*")
         val discord = p.sub("module:discord", "Discord", "Your voice call and DM notifications, through Discord's app.")
         discord.main().add("@Discord")
         discord.feature("Notifications").add("@Discord Notifications")

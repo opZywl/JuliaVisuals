@@ -117,6 +117,11 @@ object MenuIcons {
                     }
                 }
             }
+            "block_outline" -> {
+                for (i in 0 until CUBE.size / 4) {
+                    Ui.line(cx + r * CUBE[i * 4], cy + r * CUBE[i * 4 + 1], cx + r * CUBE[i * 4 + 2], cy + r * CUBE[i * 4 + 3], t, true, c)
+                }
+            }
             else -> {
                 Ui.circle(cx, cy, r * 0.45f, c)
             }
@@ -126,6 +131,12 @@ object MenuIcons {
     private val WING = floatArrayOf(
         0.14f, 0.62f, 0.14f, 0.1f, 0.3f, -0.3f, 0.6f, -0.62f, 1.0f, -0.78f, 0.98f, -0.4f, 0.72f, -0.12f,
         0.76f, 0.14f, 0.46f, 0.32f, 0.42f, 0.56f, 0.14f, 0.62f,
+    )
+
+    private val CUBE = floatArrayOf(
+        0.0f, -1.0f, 0.86f, -0.5f, 0.86f, -0.5f, 0.86f, 0.5f, 0.86f, 0.5f, 0.0f, 1.0f,
+        0.0f, 1.0f, -0.86f, 0.5f, -0.86f, 0.5f, -0.86f, -0.5f, -0.86f, -0.5f, 0.0f, -1.0f,
+        -0.86f, -0.5f, 0.0f, 0.0f, 0.86f, -0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f,
     )
 
     private fun sparkle(cx: Float, cy: Float, r: Float, t: Float, c: Int) {

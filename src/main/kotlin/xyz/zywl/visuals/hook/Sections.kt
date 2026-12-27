@@ -8,6 +8,7 @@
 package xyz.zywl.visuals.hook
 
 import xyz.zywl.visuals.core.Core
+import xyz.zywl.visuals.module.outline.OutlineHooks
 
 internal object Sections {
     private var failed = false
@@ -28,6 +29,7 @@ internal object Sections {
                     "sky" -> WorldHooks.skyStart()
                     "clouds" -> WorldHooks.cloudsStart()
                     "weather" -> WorldHooks.applyTemperature()
+                    "outline" -> OutlineHooks.start()
                     "hand" -> Bridge.hand()
                     "center" -> Bridge.lightmapDone()
                 }
@@ -72,6 +74,7 @@ internal object Sections {
                     "sky" -> WorldHooks.skyEnd()
                     "clouds" -> WorldHooks.cloudsEnd()
                     "weather" -> WorldHooks.restoreTemperature()
+                    "outline" -> OutlineHooks.end()
                 }
                 "gameRenderer" == parent -> when {
                     "level" == name -> {

@@ -32,8 +32,12 @@ class PostProgram private constructor(private val name: String, private val id: 
             link(name, ShaderFiles.require(fragmentFile), *samplers)
 
         @JvmStatic
-        fun link(name: String, fragment: String, vararg samplers: String): PostProgram {
-            val vs = compile(name, GL20.GL_VERTEX_SHADER, ShaderFiles.require(VERTEX))
+        fun link(name: String, fragment: String, vararg samplers: String): PostProgram =
+            linkBoth(name, ShaderFiles.require(VERTEX), fragment, *samplers)
+
+        @JvmStatic
+        fun linkBoth(name: String, vertex: String, fragment: String, vararg samplers: String): PostProgram {
+            val vs = compile(name, GL20.GL_VERTEX_SHADER, vertex)
             val fs = try {
                 compile(name, GL20.GL_FRAGMENT_SHADER, fragment)
             } catch (e: IllegalStateException) {

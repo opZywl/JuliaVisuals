@@ -30,6 +30,8 @@ import xyz.zywl.visuals.module.kill.KillEffectsModule
 import xyz.zywl.visuals.module.landing.LandingImpactModule
 import xyz.zywl.visuals.module.misc.MiscModule
 import xyz.zywl.visuals.module.motionblur.MotionBlurModule
+import xyz.zywl.visuals.module.outline.BlockOutlineModule
+import xyz.zywl.visuals.module.outline.OutlineHooks
 import xyz.zywl.visuals.module.particles.ParticlesModule
 import xyz.zywl.visuals.module.sky.SkyModule
 import xyz.zywl.visuals.module.targetaura.TargetAuraModule
@@ -177,6 +179,7 @@ class Core {
         modules.register(AmbienceModule().also { ambience = it })
         modules.register(SkyModule().also { sky = it })
         modules.register(MotionBlurModule())
+        modules.register(BlockOutlineModule().also { OutlineHooks.attach(it) })
         modules.register(WaterMarkModule().also { waterMark = it })
         modules.register(UiModule().also { ui = it })
         modules.register(CosmeticsModule().also { CosmeticHooks.attach(it) })

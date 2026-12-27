@@ -13,6 +13,7 @@ import xyz.zywl.visuals.core.Core
 import xyz.zywl.visuals.core.EventHandler
 import xyz.zywl.visuals.mixin.AccessorMinecraft
 import xyz.zywl.visuals.module.misc.MiscHooks
+import xyz.zywl.visuals.module.outline.OutlineHooks
 import xyz.zywl.visuals.render.post.PostChain
 
 object Bridge {
@@ -59,6 +60,7 @@ object Bridge {
 
     internal fun frameEnd() {
         inWorld = false
+        OutlineHooks.end()
         WorldHooks.frameEnd()
         HudHooks.frameEnd()
         val mc = Minecraft.getMinecraft()

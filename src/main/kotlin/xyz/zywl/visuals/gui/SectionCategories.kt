@@ -19,7 +19,7 @@ object SectionCategories {
         "target_aura", "hit_effect", "kill_effects", "landing_impact", "trails", "particles" -> "Combat"
         "weapons", "glow" -> "Items"
         "cosmetics" -> "Player"
-        "ambience", "dynamic_skies", "motion_blur" -> "World"
+        "ambience", "dynamic_skies", "motion_blur", "block_outline" -> "World"
         "watermark", "ui" -> "HUD"
         else -> "Other"
     }
