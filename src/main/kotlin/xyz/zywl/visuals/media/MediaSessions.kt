@@ -38,14 +38,31 @@ internal class MediaSessions(private val com: Com) : Sessions {
         } finally {
             com.release(list)
         }
-        val at = pick(found, source, if (source == PlayerSource.CURRENT) current() else null)
-        for (i in found.indices) if (i != at) com.release(found[i].session)
-        if (at < 0) {
-            clock.forget()
-            return null
+        try {
+            val current = if (source == PlayerSource.CURRENT) current() else null
+            while (true) {
+                val at = pick(found, source, current)
+                if (at < 0) {
+                    clock.forget()
+                    return null
+                }
+                val one = found.removeAt(at)
+                picked = one.session
+                val last = found.none { it.status == PLAYING }
+                val song = named(one, now, last)
+                if (song != null || last) return song
+                drop()
+            }
+        } finally {
+            for (other in found) com.release(other.session)
         }
-        picked = found[at].session
-        return song(found[at], now)
+    }
+
+    private fun named(found: Found, now: Long, last: Boolean): Song? = try {
+        song(found, now)
+    } catch (e: ComFailure) {
+        if (last || e.code != ComFailure.NOT_READY) throw e
+        null
     }
 
     private fun look(list: Pointer, i: Int): Found? {
@@ -131,9 +148,10 @@ internal class MediaSessions(private val com: Com) : Sessions {
             com.release(timeline)
         }
         val playing = found.status == PLAYING
-        if (rate !in 0.25..4.0) rate = 1.0
+        if (rate !in 0.0..4.0) rate = 1.0
+        val length = if (end - start in 0L..LONGEST_MS) end - start else 0L
         clock.follow(listOf(found.app, title, artist, album).joinToString("\n"), Math.max(0L, position - start), updated, playing, rate, now)
-        return Song(found.app, title, artist, album, playing, Math.max(0L, end - start), clock.at, clock.since, rate, next, previous, seek)
+        return Song(found.app, title, artist, album, playing, length, clock.at, clock.since, rate, next, previous, seek)
     }
 
     private fun properties(session: Pointer): Pointer? =
@@ -205,6 +223,7 @@ internal class MediaSessions(private val com: Com) : Sessions {
         private const val MOST = 24
         private const val TICKS = 10_000L
         private const val EPOCH_MS = 11_644_473_600_000L
+        private const val LONGEST_MS = 48L * 60L * 60L * 1000L
         private const val BLOCK = 65536
         private const val MAX_COVER = 12 * 1024 * 1024
 

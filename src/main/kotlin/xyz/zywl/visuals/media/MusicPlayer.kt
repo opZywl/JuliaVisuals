@@ -25,6 +25,9 @@ object MusicPlayer {
     private const val FRAME_MS = 15L
     private const val AGAIN_MS = 2000L
     private const val DEAF_MS = 3000L
+    private const val QUIET_MS = 700L
+    private const val UNHEARD_MS = 2500L
+    private const val HUSH_MS = 15000L
     private const val TRIES = 4
     private const val NOT_REGISTERED = -2147221164
     private val SUPPORTED = System.getProperty("os.name", "").startsWith("Windows") && "64" in System.getProperty("os.arch", "")
@@ -133,7 +136,7 @@ object MusicPlayer {
 
     private fun daemon(name: String, task: () -> Unit): Thread = Thread(task, name).apply {
         isDaemon = true
-        priority = Thread.MIN_PRIORITY + 1
+        priority = Thread.NORM_PRIORITY
         start()
     }
 
@@ -191,6 +194,8 @@ object MusicPlayer {
     private fun paint(bytes: ByteArray): Cover? = try {
         Cover.decode(bytes)
     } catch (e: Exception) {
+        null
+    } catch (e: OutOfMemoryError) {
         null
     }
 
@@ -255,6 +260,7 @@ object MusicPlayer {
         val spectrum = Spectrum(PlayerAudio.RATE)
         var last = System.nanoTime()
         var heardAt = System.currentTimeMillis()
+        var heard = false
         while (hearing()) {
             Thread.sleep(FRAME_MS)
             val got = audio.read(spectrum)
@@ -264,15 +270,19 @@ object MusicPlayer {
             last = now
             val clock = System.currentTimeMillis()
             if (got > 0 && !spectrum.isSilent()) {
+                heard = true
                 heardAt = clock
                 levels = out
                 bass = spectrum.bass
-            } else if (clock - heardAt > 700L) {
+            } else if (got > 0 && heard) {
+                levels = out
+                bass = 0.0f
+            } else if (clock - heardAt > QUIET_MS) {
                 levels = null
                 bass = 0.0f
             }
             val current = shown.song
-            if (current == null || current.app != app || clock - heardAt > 2500L) return
+            if (current == null || current.app != app || clock - heardAt > (if (heard) HUSH_MS else UNHEARD_MS)) return
         }
     }
 }

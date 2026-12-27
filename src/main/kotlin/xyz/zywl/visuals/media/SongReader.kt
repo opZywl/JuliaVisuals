@@ -34,8 +34,9 @@ internal class SongReader(private val paint: (ByteArray) -> Cover?) {
         val read = try {
             from.read(source, now)
         } catch (e: ComFailure) {
-            if (++misses >= MISSES) throw e
-            return POLL_MS
+            if (++misses < MISSES) return POLL_MS
+            if (e.code != ComFailure.NOT_READY) throw e
+            null
         }
         misses = 0
         if (read == null || !read.sameTrack(song)) change(read, now)

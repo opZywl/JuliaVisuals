@@ -153,6 +153,8 @@ internal class PlayerAudio(private val com: Com, process: Int) : AutoCloseable {
         private const val BLOB: Short = 65
         private const val NO_INTERFACE = -2147467262
         private const val CONTEXT = 23
+        private const val QUERY_NAME = 0x1000
+        private const val PATH = 1024
         private val AUDIO_CLIENT = Com.id("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2")
         private val CAPTURE_CLIENT = Com.id("C8ADBD64-E71E-48a0-A4DE-185C395CD317")
         private val ENUMERATOR = Com.id("BCDE0395-E52F-467C-8E3D-C4579291692E")
@@ -217,7 +219,7 @@ internal class PlayerAudio(private val com: Com, process: Int) : AutoCloseable {
                             val session = com.query(control, SESSION_CONTROL)
                             try {
                                 val process = com.int(session, 14)
-                                if (process <= 0 || !PlayerNames.plays(app, name(com, session))) continue
+                                if (process <= 0 || !PlayerNames.plays(app, name(com, session, process))) continue
                                 if (com.int(session, 3) == 1) return process
                                 quiet = -process
                             } finally {
@@ -236,12 +238,26 @@ internal class PlayerAudio(private val com: Com, process: Int) : AutoCloseable {
             }
         }
 
-        private fun name(com: Com, session: Pointer): String {
-            val text = com.find("GetSessionInstanceIdentifier", session, 13) ?: return ""
-            try {
-                return com.wide(text)
+        private fun name(com: Com, session: Pointer, process: Int): String {
+            val text = com.find("GetSessionInstanceIdentifier", session, 13) ?: return path(com, process)
+            val name = try {
+                com.wide(text)
             } finally {
                 com.run("ole32", "CoTaskMemFree", text)
+            }
+            return if (PlayerNames.executable(name).endsWith(".exe")) name else path(com, process)
+        }
+
+        private fun path(com: Com, process: Int): String {
+            val handle = com.run("kernel32", "OpenProcess", QUERY_NAME, 0, process).toLong()
+            if (handle == 0L) return ""
+            try {
+                val text = Memory(PATH * 2L)
+                val length = Memory(4)
+                length.setInt(0, PATH)
+                return if (com.run("kernel32", "QueryFullProcessImageNameW", handle, 0, text, length) == 0) "" else com.wide(text)
+            } finally {
+                com.run("kernel32", "CloseHandle", handle)
             }
         }
     }

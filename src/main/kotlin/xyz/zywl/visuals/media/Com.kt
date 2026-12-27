@@ -14,7 +14,11 @@ import com.sun.jna.NativeLibrary
 import com.sun.jna.Pointer
 import com.sun.jna.WString
 
-internal class ComFailure(what: String, @JvmField val code: Int) : Exception("$what failed (0x${Integer.toHexString(code)})")
+internal class ComFailure(what: String, @JvmField val code: Int) : Exception("$what failed (0x${Integer.toHexString(code)})") {
+    companion object {
+        const val NOT_READY = -2147024875
+    }
+}
 
 internal class Com {
     private val cell = Memory(16)

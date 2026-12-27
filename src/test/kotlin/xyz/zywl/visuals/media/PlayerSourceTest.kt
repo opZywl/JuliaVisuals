@@ -67,5 +67,8 @@ class PlayerSourceTest {
         assertFalse(PlayerNames.plays("Chrome", edge))
         assertFalse(PlayerNames.plays("Spotify.exe", edge))
         assertFalse(PlayerNames.plays("Spotify.exe", system))
+        assertTrue(PlayerNames.plays("308046B0AF4A39CB", "C:\\Program Files\\Mozilla Firefox\\firefox.exe"))
+        assertTrue(PlayerNames.plays("Spotify.exe", "C:\\Users\\me\\AppData\\Roaming\\Spotify\\Spotify.exe"))
+        assertFalse(PlayerNames.plays("Spotify.exe", ""))
     }
 }

@@ -21,12 +21,14 @@ class SongReaderTest {
     private class Fake : Sessions {
         var playing: String? = "Night Drive"
         var broken = false
+        var nameless = false
         var art: ByteArray? = byteArrayOf(1)
         var blind = false
         var looks = 0
 
         override fun read(source: PlayerSource, now: Long): Song? {
             if (broken) throw ComFailure("GetPlaybackInfo", -2147023174)
+            if (nameless) throw ComFailure("TryGetMediaPropertiesAsync", ComFailure.NOT_READY)
             return playing?.let { Song("Spotify.exe", it, "Julia", "", true, 225_000L, 0L, now, 1.0, true, true, true) }
         }
 
@@ -76,6 +78,22 @@ class SongReaderTest {
         reader.forget()
         assertNull(reader.song)
         assertNull(reader.cover)
+    }
+
+    @Test
+    fun aPlayerThatNamesNothingShowsNoSongAndStaysConnected() {
+        play(5_000L)
+        val song = reader.song
+        player.nameless = true
+        play(1_000L)
+        assertSame(song, reader.song)
+        play(60_000L)
+        assertNull(reader.song)
+        assertNull(reader.cover)
+        player.nameless = false
+        play(1_000L)
+        assertEquals("Night Drive", reader.song!!.title)
+        assertNotNull(reader.cover)
     }
 
     @Test

@@ -109,16 +109,16 @@ internal class MusicItem(wm: WaterMarkModule) : IslandItem(
         if (s != null && s.playing) pausedAt = 0L else if (pausedAt == 0L) pausedAt = nowMs
         if (s == null) freshAt = 0L
         else if (!s.sameTrack(before)) {
-            if (ready && s.playing) freshAt = nowMs
+            if (ready) freshAt = nowMs
             if (before != null) resetHeld()
             if (ready && before != null && before.app != s.app && news.get() != MusicNews.CARD && heard()) wm.playerChanged(s.player)
         }
         view.song = s
         view.covers.show(if (s == null) null else MusicPlayer.cover())
         ready = MusicPlayer.state() == MusicPlayer.State.READY
-        if (freshAt != 0L && s != null && (MusicPlayer.coverIsNew() || nowMs - freshAt > COVER_WAIT_MS)) {
+        if (freshAt != 0L && s != null && s.playing && (MusicPlayer.coverIsNew() || nowMs - freshAt > COVER_WAIT_MS)) {
             freshAt = 0L
-            if (s.playing && heard()) announce(s)
+            if (heard()) announce(s)
         }
     }
 
