@@ -71,6 +71,27 @@ class OutlineTypesTest {
     }
 
     @Test
+    fun theLightOfABreakingBlockIsNeverCutOff() {
+        val tail = File(folder, "tail.glsl").readText()
+        val (least, grows) = Regex("halo\\(edge, ([0-9.]+) \\+ ([0-9.]+) \\* uState\\.y\\)").find(tail)!!.destructured
+        val burst = Regex("uState\\.w \\* \\(halo\\(edge, ([0-9.]+)\\)").find(tail)!!.groupValues[1].toFloat()
+        for (type in OutlineType.values()) {
+            val style = type.create()
+            for (broken in floatArrayOf(0.2f, 0.6f, 1.0f)) {
+                val look = OutlineLook()
+                look.breaking = Breaking.HEAT
+                look.broken = broken
+                style.apply(look)
+                assertTrue("${style.key} at $broken", look.extent >= least.toFloat() + grows.toFloat() * broken - 1.0E-5f)
+            }
+            val look = OutlineLook()
+            look.burst = 0.5f
+            style.apply(look)
+            assertTrue(style.key, look.extent >= burst)
+        }
+    }
+
+    @Test
     fun smallBlocksGetLessLight() {
         val whole = OutlineLook()
         val torch = OutlineLook()

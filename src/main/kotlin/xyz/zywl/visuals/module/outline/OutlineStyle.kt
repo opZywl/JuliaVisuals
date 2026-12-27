@@ -48,6 +48,8 @@ internal abstract class OutlineStyle(key: String, private val body: Body) : OwnS
         look.fill = share(fill)
         paint(look)
         look.extent = Math.max(Math.max(look.reach, beyond(look)), look.line * 2.0f) + MARGIN
+        if (look.breaking == Breaking.HEAT && look.broken > 0.0f) look.extent = Math.max(look.extent, HEAT + HEAT_GROWS * look.broken)
+        if (look.burst > 0.0f) look.extent = Math.max(look.extent, BURST)
     }
 
     final override fun isShown(): Boolean = shown.asBoolean
@@ -60,5 +62,8 @@ internal abstract class OutlineStyle(key: String, private val body: Body) : OwnS
 
     private companion object {
         const val MARGIN = 0.03f
+        const val HEAT = 0.12f
+        const val HEAT_GROWS = 0.55f
+        const val BURST = 0.30f
     }
 }
