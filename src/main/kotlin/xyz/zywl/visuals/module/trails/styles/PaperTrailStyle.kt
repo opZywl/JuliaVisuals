@@ -80,7 +80,7 @@ class PaperTrailStyle(module: TrailsModule) : TrailStyleBase(
         if (p.ghost || !spawnPass(pass)) {
             return
         }
-        val due = piecesDue(p, 1.5, 3)
+        val due = piecesDue(p, PER_BLOCK, 3)
         if (due == 0) {
             return
         }
@@ -89,7 +89,7 @@ class PaperTrailStyle(module: TrailsModule) : TrailStyleBase(
         val yaw = Math.toRadians(p.pose.bodyYaw.toDouble())
         val fx = -Math.sin(yaw)
         val fz = Math.cos(yaw)
-        val life = lengthNow(p.speed)
+        val life = lifeOf(p, PER_BLOCK, MAX_PIECES, lengthNow(p.speed))
         for (i in 0 until due) {
             if (module.piecesFull(f) || crowded(p, d.n, MAX_PIECES)) break
             placePiece(p, i)

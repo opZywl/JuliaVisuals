@@ -43,7 +43,7 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
     override fun render(p: PlayerTrail, f: TrailFrame) {
         if (p.ghost || !p.isShot && (p.reduced || onlySprinting.get() && (p.state and 2) == 0)) return
         val airborne = !p.isShot && (p.state and 1) == 0
-        val due = piecesDue(p, if (airborne) 14.0 else 7.0, 12)
+        val due = piecesDue(p, if (airborne) 14.0 else PER_BLOCK, 12)
         if (due == 0 || p.path == null) return
         val lines = store<Lines>(f)!!
         val path = p.path!!
@@ -117,7 +117,7 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
             lines.oz[k] = (if (ol > 1.0E-6) oz / ol else 0.0).toFloat()
             lines.len[k] = Math.min(len * (0.6f + 0.6f * rng.next()), Math.max(SHORTEST, away(p, f, x, y, z) - CLEAR))
             lines.born[k] = lines.clock
-            lines.life[k] = lengthNow(p.speed) * (0.7f + 0.6f * rng.next())
+            lines.life[k] = lifeOf(p, PER_BLOCK, Lines.CAP, lengthNow(p.speed)) * (0.7f + 0.6f * rng.next())
             lines.width[k] = wid * (0.6f + 0.8f * rng.next()) * near(p, f, x, y, z)
             lines.alpha[k] = p.alpha
             lines.drift[k] = 2.0f + 2.0f * rng.next()
@@ -241,6 +241,7 @@ class SpeedLinesStyle(module: TrailsModule) : TrailStyleBase(
     }
 
     private companion object {
+        const val PER_BLOCK = 7.0
         const val SHORTEST = 0.4f
         const val CLEAR = 3.0f
         const val LEAST_WAY = 0.3

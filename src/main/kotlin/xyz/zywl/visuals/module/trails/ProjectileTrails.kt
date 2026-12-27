@@ -85,6 +85,7 @@ internal class ProjectileTrails(private val module: TrailsModule) {
             }
             if (p.flying) {
                 p.density = min(1.0f, FULL_DENSITY_SPEED / max(1.0f, p.speed)) * crowd
+                p.company = flying
                 fly(s, partialTicks.toDouble(), now, dt, updates, styles, count)
             } else {
                 module.advance(p, true, 0.0, false, 0, now, dt, styles, count, updates)
@@ -154,7 +155,7 @@ internal class ProjectileTrails(private val module: TrailsModule) {
             if (stuck) dx else e.motionX, if (stuck) dy else e.motionY, if (stuck) dz else e.motionZ,
         )
         when {
-            s.kind == ShotKind.HOOK -> if (gone || e.onGround || wet(world, e) || (e as EntityFishHook).caughtEntity != null) flight.end(1.0)
+            s.kind == ShotKind.HOOK -> if (gone || e.onGround || wet(world, e) || (e as EntityFishHook).caughtEntity != null || e.ticksExisted > LONGEST_CAST) flight.end(1.0)
             s.kind != ShotKind.ARROW || gone -> {
                 val hit = hit(world, e)
                 if (hit != null) flight.endAt(hit.xCoord, hit.yCoord, hit.zCoord, start(e).distanceTo(hit) / max(moved, LEAST)) else if (gone) flight.end(HALFWAY)
@@ -292,6 +293,7 @@ internal class ProjectileTrails(private val module: TrailsModule) {
         const val BOUNCED = 0.06
         const val CUT_SHORT = 0.9
         const val LONGEST_FADE = 6.0
+        const val LONGEST_CAST = 60
         const val PACKET_UNITS = 32.0
         const val REACH = 1.0
         const val FIREBALL_REACH = 2.5

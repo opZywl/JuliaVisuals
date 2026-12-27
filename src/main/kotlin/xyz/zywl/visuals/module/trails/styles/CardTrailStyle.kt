@@ -78,7 +78,8 @@ class CardTrailStyle(module: TrailsModule) : TrailStyleBase(
         if (p.ghost || !spawnPass(pass)) {
             return
         }
-        val due = piecesDue(p, 1.0 / spacing.getFloat().toDouble(), 2)
+        val perBlock = 1.0 / spacing.getFloat()
+        val due = piecesDue(p, perBlock, 2)
         if (due == 0) {
             return
         }
@@ -87,7 +88,7 @@ class CardTrailStyle(module: TrailsModule) : TrailStyleBase(
         val fx = (-Math.sin(yawR)).toFloat()
         val fz = Math.cos(yawR).toFloat()
         val set = symbols.get().set
-        val life = lengthNow(p.speed)
+        val life = lifeOf(p, perBlock, MAX_CARDS, lengthNow(p.speed))
         for (i in 0 until due) {
             if (module.piecesFull(f) || crowded(p, d.n, MAX_CARDS)) break
             placePiece(p, i)

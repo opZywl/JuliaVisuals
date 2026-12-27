@@ -56,7 +56,7 @@ internal class ShotStyleSetting(private val module: TrailsModule) : ModeSetting<
 
         override fun swatch(index: Int): Int {
             val picked = this@ShotStyleSetting.values[index].trail
-            return (if (picked != null) module.getStyle(picked) else module.sameStyle() ?: module.getSelectedStyle()).color.displayColor
+            return (if (picked != null) module.getStyle(picked) else module.sameStyle() ?: module.firstStyle()).color.displayColor
         }
 
         override fun tip(index: Int): String = about(index) + if (index == picked) ". This one is in use." else ". Click to use it."

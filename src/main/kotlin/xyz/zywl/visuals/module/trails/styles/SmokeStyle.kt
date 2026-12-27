@@ -74,7 +74,7 @@ class SmokeStyle(module: TrailsModule) : TrailStyleBase(
             puffs.vy[k] = windY + (0.15f + rng.next() * 0.5f) * up
             puffs.vz[k] = windZ + rng.signed() * 0.6f * sp - fz * 0.3f
             puffs.born[k] = puffs.clock
-            puffs.life[k] = lengthNow(p.speed) * (0.75f + rng.next() * 0.5f)
+            puffs.life[k] = lifeOf(p, SHOT_PER_BLOCK, Puffs.CAP, lengthNow(p.speed)) * (0.75f + rng.next() * 0.5f)
             puffs.size[k] = sz * (0.7f + rng.next() * 0.6f) * near(p, f, x, y, z)
             puffs.rot[k] = rng.next() * 6.283f
             puffs.spin[k] = rng.signed() * 0.6f

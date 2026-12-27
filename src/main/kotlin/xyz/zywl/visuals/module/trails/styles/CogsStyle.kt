@@ -77,7 +77,7 @@ class CogsStyle(module: TrailsModule) : TrailStyleBase(
         if (p.ghost || !spawnPass(pass)) {
             return
         }
-        val due = piecesDue(p, 0.55, 2)
+        val due = piecesDue(p, PER_BLOCK, 2)
         if (due == 0) {
             return
         }
@@ -85,7 +85,7 @@ class CogsStyle(module: TrailsModule) : TrailStyleBase(
         val yaw = Math.toRadians(p.pose.bodyYaw.toDouble())
         val fx = (-Math.sin(yaw)).toFloat()
         val fz = Math.cos(yaw).toFloat()
-        val life = lengthNow(p.speed)
+        val life = lifeOf(p, PER_BLOCK, MAX_CLUSTERS, lengthNow(p.speed))
         for (i in 0 until due) {
             if (module.piecesFull(f) || crowded(p, d.n, MAX_CLUSTERS)) break
             placePiece(p, i)
@@ -394,6 +394,7 @@ class CogsStyle(module: TrailsModule) : TrailStyleBase(
     private companion object {
         val TEETH = intArrayOf(10, 12, 14, 8)
         const val MAX_CLUSTERS = 96
+        const val PER_BLOCK = 0.55
         const val GEAR = 0.15f
         const val THICK = 0.28f
         const val FULL_WITHIN = 5.0

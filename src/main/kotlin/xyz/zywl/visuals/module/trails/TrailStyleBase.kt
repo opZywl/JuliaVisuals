@@ -273,6 +273,12 @@ abstract class TrailStyleBase protected constructor(
 
     protected fun crowded(p: PlayerTrail, used: Int, most: Int): Boolean = p.isShot && used > most * SHOT_SHARE
 
+    protected fun lifeOf(p: PlayerTrail, perBlock: Double, most: Int, life: Float): Float {
+        if (!p.isShot) return life
+        val rate = perBlock * (if (density != null) density.getFloat() / 100.0 else 1.0) * p.density * Math.max(1.0f, p.speed) * p.company
+        return Math.min(life, (most * SHOT_SHARE * SHOT_SPARE / rate).toFloat())
+    }
+
     protected fun placePiece(p: PlayerTrail, i: Int) {
         val path = p.path
         if (!p.isShot || path == null) return
@@ -547,6 +553,7 @@ abstract class TrailStyleBase protected constructor(
         private const val SHOT_PIECES = 4
         private const val SHOT_BEHIND = 32.0
         private const val SHOT_SHARE = 0.6f
+        private const val SHOT_SPARE = 0.9f
         private const val NEAREST = 1.0f
         private const val WHOLE = 10.0f
         private val NEVER = BooleanSupplier { false }

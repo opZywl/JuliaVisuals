@@ -172,7 +172,7 @@ class EmbersStyle(module: TrailsModule) : TrailStyleBase(
                     ws.vy[k] = 0.2f * g
                     ws.rise[k] = (0.7f + rng.next() * 0.6f) * g + windY
                     ws.born[k] = ws.clock
-                    ws.life[k] = Math.min(0.95f, life * (0.45f + rng.next() * 0.3f))
+                    ws.life[k] = lifeOf(p, perBlock, Wisps.CAP, Math.min(0.95f, life * (0.45f + rng.next() * 0.3f)))
                     ws.size[k] = sz * (4.5f + rng.next() * 2.0f)
                     ws.alpha[k] = op
                     ws.spot[k] = rng.next()

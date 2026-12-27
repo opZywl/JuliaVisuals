@@ -62,6 +62,7 @@ class PlayerTrail internal constructor(@JvmField val entityId: Int, @JvmField va
     @JvmField var scale = 1.0f
     @JvmField var maxLength = 0.0f
     @JvmField var density = 1.0f
+    @JvmField internal var company = 1
     @JvmField internal var via: DoubleArray? = null
     @JvmField internal var viaCount = 0
 

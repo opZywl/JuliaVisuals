@@ -282,6 +282,10 @@ object Liquid {
             minX = Double.NaN
         }
 
+        fun forget() {
+            hasKept = false
+        }
+
         fun balls(): Int = ballCount
 
         fun level(): Double = isoLevel
@@ -746,6 +750,7 @@ object Liquid {
             for (b in 0 until ballCount) {
                 if (bw[b] <= isoLevel) continue
                 val r = br[b] * sqrt(1.0 - cbrt(isoLevel / bw[b]))
+                val longer = 1.0 / sqrt(max(0.05, 1.0 + sq[b]))
                 val base = MeshBatch.stage(SPHERE_VERTICES)
                 for (p in 0..RINGS) {
                     val phi = PI * p / RINGS
@@ -755,10 +760,17 @@ object Liquid {
                         val th = PI * 2 * s / SEGS
                         val nxv = sp * cos(th)
                         val nzv = sp * sin(th)
-                        val x = bx[b] + nxv * r
-                        val y = by[b] + cp * r
-                        val z = bz[b] + nzv * r
-                        MeshBatch.vertex(base + p * (SEGS + 1) + s, x, y, z, nxv, cp, nzv, color(x, y, z, alpha, tint, keep), 0.0f)
+                        val on = nxv * ax[b] + cp * ay[b] + nzv * az[b]
+                        val far = on * (longer - 1.0)
+                        val lean = on * (1.0 / longer - 1.0)
+                        val x = bx[b] + (nxv + ax[b] * far) * r
+                        val y = by[b] + (cp + ay[b] * far) * r
+                        val z = bz[b] + (nzv + az[b] * far) * r
+                        val ux = nxv + ax[b] * lean
+                        val uy = cp + ay[b] * lean
+                        val uz = nzv + az[b] * lean
+                        val l = sqrt(ux * ux + uy * uy + uz * uz)
+                        MeshBatch.vertex(base + p * (SEGS + 1) + s, x, y, z, ux / l, uy / l, uz / l, color(x, y, z, alpha, tint, keep), 0.0f)
                     }
                 }
                 for (p in 0 until RINGS) {

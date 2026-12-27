@@ -88,10 +88,15 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
         pool.light = matLight
         pool.reduced = p.reduced
         pool.self = p.self
-        if (!p.isShot || pool.size() == 0) {
-            pool.anchorX = Math.floor(p.headX / 4.0) * 4.0
-            pool.anchorY = Math.floor(p.headY / 4.0) * 4.0
-            pool.anchorZ = Math.floor(p.headZ / 4.0) * 4.0
+        val ax = Math.floor(p.headX / 4.0) * 4.0
+        val ay = Math.floor(p.headY / 4.0) * 4.0
+        val az = Math.floor(p.headZ / 4.0) * 4.0
+        if (ax != pool.anchorX || ay != pool.anchorY || az != pool.anchorZ) {
+            pool.anchorX = ax
+            pool.anchorY = ay
+            pool.anchorZ = az
+            pool.field.forget()
+            pool.floor.forget()
         }
         drip(p, f, pool)
     }
@@ -109,7 +114,7 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
         val fz = Math.cos(yaw)
         val r0 = DROP * dropSize.getFloat() / 100.0 * p.widthScale * pool.grow
         pool.merge = mergeStrength.getFloat() / 100.0f
-        pool.makesPuddles = puddles.get() && !(p.isShot && p.reduced)
+        pool.makesPuddles = puddles.get()
         for (i in 0 until due) {
             if (pool.drops >= pool.most || module.piecesFull(f)) break
             placePiece(p, i)
@@ -274,7 +279,7 @@ class MercuryStyle(module: TrailsModule) : TrailStyleBase(
         val fl = pool.field
         val floor = pool.floor
         fl.plain = pool.reduced || pool.owner.isShot
-        floor.plain = pool.reduced
+        floor.plain = fl.plain
         fl.begin(1.5 + 0.9 * pool.merge)
         floor.begin(1.5 + 0.9 * pool.merge)
         val alpha = pool.alpha
