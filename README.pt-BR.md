@@ -43,6 +43,17 @@ Cada seção é independente. Ligue só o que gostar: uma mira limpa e mais nada
 <td valign="top">36 armas, lisas ou em pixel art 3D, com animações de inspeção e uma em cada mão. Também dá para importar as suas.</td>
 <td valign="top">24 rastros atrás de você e 24 efeitos onde você cai ou pula.</td>
 </tr>
+<tr><th>Contorno do bloco</th><th>Flechas e pérolas</th><th>Música</th></tr>
+<tr>
+<td align="center"><img src="docs/assets/clip-outline.webp" alt="A mira passa por seis blocos, e cada um acende com um contorno diferente" width="260"></td>
+<td align="center"><img src="docs/assets/clip-shots.webp" alt="Uma flecha, uma poção, uma bola de neve e uma pérola voam, cada uma com um rastro diferente" width="260"></td>
+<td align="center"><img src="docs/assets/clip-music.webp" alt="A ilha no alto da tela se abre em um cartão quando a música muda" width="260"></td>
+</tr>
+<tr>
+<td valign="top">24 visuais para o bloco que você mira, do neon ao mel escorrendo. O contorno também mostra quanto falta para quebrar.</td>
+<td valign="top">20 dos rastros também seguem o que você atira: flechas, pérolas, bolas de neve, ovos, poções e o anzol.</td>
+<td valign="top">A ilha mostra o que toca no Spotify, com a capa e barras que seguem o som. Sem login: ela lê os controles de mídia do Windows 10 e 11.</td>
+</tr>
 </table>
 
 <p align="center">
@@ -56,7 +67,7 @@ Cada seção é independente. Ligue só o que gostar: uma mira limpa e mais nada
 | Dynamic Skies | Céus animados no lugar do céu do jogo |
 | Weapons | Armas 3D no lugar de espadas, arcos ou qualquer item. Importa `.obj`, `.bbmodel`, `.json` e `.vox` |
 | Cosmetics | Asas, óculos, auréolas e capas animadas no seu personagem. Só você vê |
-| Trails | Fitas, cometas, pegadas e outros rastros que seguem você |
+| Trails | Fitas, cometas, pegadas e outros rastros que seguem você e o que você atira |
 | Landing Impact | Um efeito no chão onde você cai ou pula |
 | Hit Effect | 24 efeitos nos jogadores que você acerta |
 | Kill Effects | 24 efeitos quando você derrota um jogador, feitos em uma cópia do corpo dele |
@@ -65,7 +76,8 @@ Cada seção é independente. Ligue só o que gostar: uma mira limpa e mais nada
 | Glow | Um brilho em volta do item na sua mão, ou da mão vazia |
 | Particles | Cor, quantidade e aparência das partículas de crítico e de afiação, até com imagens suas |
 | Motion Blur | Rastro de quadros, desfoque de câmera ou os dois |
-| WaterMark | Uma ilha dinâmica com FPS, ping, hora e mais |
+| Block Outline | Luz em volta do bloco que você mira, no lugar da linha preta fina |
+| WaterMark | Uma ilha dinâmica com FPS, ping, hora, a música que toca no Spotify e mais |
 | UI | Mira, placar, lista de jogadores, chat, nomes e hotbar |
 | Misc | Skins, saturação, fullbright, a hora e o clima que você vê, e outras opções pequenas |
 
@@ -76,6 +88,8 @@ Cada seção é independente. Ligue só o que gostar: uma mira limpa e mais nada
 2. Baixe o `.jar` em [Releases](https://github.com/opZywl/JuliaVisuals/releases/latest) ou em [lucas-lima.xyz](https://lucas-lima.xyz/archives/julia-visuals).
 3. Coloque o `.jar` na pasta `mods`. Vai atualizar? Apague antes o `.jar` anterior do Julia.
 4. Abra o jogo, entre em um mundo e aperte **Shift direito**, ou digite `/zywl`.
+
+Cosmetics, Block Outline, a música na ilha e os rastros nas flechas são mais novos que a release b2. Até a próxima release, baixe a build mais recente em [lucas-lima.xyz](https://lucas-lima.xyz/archives/julia-visuals) para ter tudo isso.
 
 Na primeira vez, só a WaterMark vem ligada. Abra uma seção e use a chave dela para ligar.
 
@@ -107,7 +121,7 @@ O menu é em inglês.
 flowchart TD
   A[.jar do Julia] -- pasta mods --> B[Forge 1.8.9]
   A -- ZAVZ --> C[Lunar Client 1.8.9]
-  B --> D[15 seções<br>em Kotlin]
+  B --> D[16 seções<br>em Kotlin]
   C --> D
   D --> E[Shaders GLSL<br>céus, brilho, vidro, desfoque]
   D --> F[Menu e HUD]
@@ -116,7 +130,7 @@ flowchart TD
 
 - **Um arquivo só:** Forge e Lunar Client carregam o mesmo `.jar`, que já traz a biblioteca do Kotlin.
 - **Só no cliente:** o mod desenha na sua tela. Ele não abre conexão com a internet nem envia nada próprio ao servidor.
-- **Shaders:** os céus, o brilho, os painéis de vidro e o desfoque rodam na placa de vídeo, em 116 arquivos GLSL.
+- **Shaders:** os céus, o brilho, o contorno do bloco, os painéis de vidro e o desfoque rodam na placa de vídeo, em 144 arquivos GLSL.
 - **Seus ajustes:** tudo fica em `%USERPROFILE%\.zywl\visuals`, fora da pasta do jogo. O arquivo novo é escrito por inteiro antes de substituir o antigo, então uma queda do jogo não apaga a sua configuração.
 
 ## Desenvolvimento

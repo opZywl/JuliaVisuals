@@ -43,6 +43,17 @@ It works like a set of independent sections. Turn on only the ones you like: a c
 <td valign="top">36 weapons, smooth or as 3D pixel art, with inspects and dual wield. You can also import your own.</td>
 <td valign="top">24 trails behind you and 24 effects where you land or jump.</td>
 </tr>
+<tr><th>Block outline</th><th>Arrows and pearls</th><th>Music</th></tr>
+<tr>
+<td align="center"><img src="docs/assets/clip-outline.webp" alt="The crosshair passes over six blocks, and each one lights up with another outline" width="260"></td>
+<td align="center"><img src="docs/assets/clip-shots.webp" alt="An arrow, a potion, a snowball and a pearl fly off, each with another trail behind it" width="260"></td>
+<td align="center"><img src="docs/assets/clip-music.webp" alt="The island at the top of the screen opens into a card when the song changes" width="260"></td>
+</tr>
+<tr>
+<td valign="top">24 looks for the block you aim at, from neon to dripping honey. The outline also shows how far you are when you break it.</td>
+<td valign="top">20 of the trails also follow what you shoot and throw: arrows, pearls, snowballs, eggs, potions and the fishing hook.</td>
+<td valign="top">The island shows what Spotify is playing, with the cover and bars that follow the sound. No login: it reads the media controls of Windows 10 and 11.</td>
+</tr>
 </table>
 
 <p align="center">
@@ -56,7 +67,7 @@ It works like a set of independent sections. Turn on only the ones you like: a c
 | Dynamic Skies | Animated skies that replace the vanilla one |
 | Weapons | 3D weapons in place of swords, bows or any item. Imports `.obj`, `.bbmodel`, `.json` and `.vox` |
 | Cosmetics | Animated wings, glasses, halos and capes on your own player. Only you see them |
-| Trails | Ribbons, comets, footprints and other trails that follow you as you move |
+| Trails | Ribbons, comets, footprints and other trails that follow you and what you shoot or throw |
 | Landing Impact | An effect on the ground where you land or jump |
 | Hit Effect | 24 effects on the players you hit |
 | Kill Effects | 24 effects when you defeat a player, played on a copy of their body |
@@ -65,7 +76,8 @@ It works like a set of independent sections. Turn on only the ones you like: a c
 | Glow | A glow around your held item or bare hand |
 | Particles | Color, amount and look of the crit and sharpness particles, with your own images if you want |
 | Motion Blur | Fading trails, camera blur or both |
-| WaterMark | A dynamic island with FPS, ping, time and more |
+| Block Outline | Light around the block you aim at, in place of the thin black line |
+| WaterMark | A dynamic island with FPS, ping, time, the song playing on Spotify and more |
 | UI | Crosshair, scoreboard, tab list, chat, nametags and hotbar |
 | Misc | Skins, saturation, fullbright, the time and weather you see, and other small options |
 
@@ -76,6 +88,8 @@ It works like a set of independent sections. Turn on only the ones you like: a c
 2. Download the `.jar` from [Releases](https://github.com/opZywl/JuliaVisuals/releases/latest) or from [lucas-lima.xyz](https://lucas-lima.xyz/archives/julia-visuals).
 3. Put the `.jar` in the `mods` folder. Updating? Delete the previous Julia `.jar` first.
 4. Open the game, join a world and press **Right Shift**, or type `/zywl`.
+
+Cosmetics, Block Outline, the music in the island and the trails on arrows are newer than release b2. Until the next release, take the latest build on [lucas-lima.xyz](https://lucas-lima.xyz/archives/julia-visuals) to have them.
 
 A new install starts with only the WaterMark on. Open a section and flip its switch to turn it on.
 
@@ -105,7 +119,7 @@ cd JuliaVisuals
 flowchart TD
   A[Julia .jar] -- mods folder --> B[Forge 1.8.9]
   A -- ZAVZ --> C[Lunar Client 1.8.9]
-  B --> D[15 sections<br>in Kotlin]
+  B --> D[16 sections<br>in Kotlin]
   C --> D
   D --> E[GLSL shaders<br>skies, glow, glass, blur]
   D --> F[Menu and HUD]
@@ -114,7 +128,7 @@ flowchart TD
 
 - **One file:** Forge and Lunar Client load the same `.jar`, with the Kotlin library already inside.
 - **Client only:** the mod draws on your screen. It opens no internet connection and sends nothing of its own to the server.
-- **Shaders:** the skies, the glow, the glass panels and the motion blur run on the graphics card, in 116 GLSL files.
+- **Shaders:** the skies, the glow, the block outline, the glass panels and the motion blur run on the graphics card, in 144 GLSL files.
 - **Your settings:** everything is saved in `%USERPROFILE%\.zywl\visuals`, outside the game folder. A new file is written completely before it replaces the old one, so a crash doesn't erase your setup.
 
 ## Development
