@@ -54,7 +54,10 @@ internal class WeaponStudio(private val renderer: WeaponRenderer) {
         GlStateManager.disableLighting()
         GlStateManager.enableBlend()
         GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA)
-        if (renderer.beginShaded(light, false, time)) {
+        if (WeaponsModule.simpleShading() || !renderer.shaders().supported() || renderer.shaders().weapon() == null) {
+            renderer.setTime(time)
+            renderer.draw(a, lod, look, WeaponRenderer.Mode.SIMPLE, model.mirrored())
+        } else if (renderer.beginShaded(light, false, time)) {
             renderer.draw(a, lod, look, WeaponRenderer.Mode.SHADED, model.mirrored())
             renderer.endShaded()
         }

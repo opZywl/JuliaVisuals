@@ -34,8 +34,8 @@ vec3 chainPoint(float s, out vec3 tang, out vec3 nrm) {
     float y1 = uChainPath.z;
     float r = uChainPath.w;
     float d = y1 - y0;
-    float half = 3.14159265 * r;
-    float len = 2.0 * d + 2.0 * half;
+    float halfLen = 3.14159265 * r;
+    float len = 2.0 * d + 2.0 * halfLen;
     s = mod(s, len);
     if (s < d) {
         tang = vec3(0.0, 1.0, 0.0);
@@ -43,13 +43,13 @@ vec3 chainPoint(float s, out vec3 tang, out vec3 nrm) {
         return vec3(x0 + r, y0 + s, 0.0);
     }
     s -= d;
-    if (s < half) {
+    if (s < halfLen) {
         float a = s / r;
         tang = vec3(-sin(a), cos(a), 0.0);
         nrm = vec3(cos(a), sin(a), 0.0);
         return vec3(x0 + r * cos(a), y1 + r * sin(a), 0.0);
     }
-    s -= half;
+    s -= halfLen;
     if (s < d) {
         tang = vec3(0.0, -1.0, 0.0);
         nrm = vec3(-1.0, 0.0, 0.0);
