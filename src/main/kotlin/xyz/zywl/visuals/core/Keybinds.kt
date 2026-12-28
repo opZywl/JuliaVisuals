@@ -101,7 +101,7 @@ object Keybinds {
         }
     }
 
-    private fun defaultMenuKey(): Int = if (fdpPresent() || !Host.forge()) 157 else 54
+    private fun defaultMenuKey(): Int = menuKeyFor(fdpPresent(), oneConfigPresent(), Host.forge())
 
     private fun fdpPresent(): Boolean {
         val loader = Keybinds::class.java.classLoader
@@ -109,6 +109,10 @@ object Keybinds {
             loader.getResource(it.replace('.', '/') + ".class") != null
         }
     }
+
+    // OneClient ships OneConfig, whose menu already opens on Right Shift.
+    private fun oneConfigPresent(): Boolean =
+        Keybinds::class.java.classLoader.getResource("org/polyfrost/oneconfig/internal/OneConfig.class") != null
 
     private fun carryOver(m: Module?, toggle: KeyBinding, saved: Map<String, Int>?) {
         if (saved!!.containsKey("key_${toggle.keyDescription}")) return
@@ -220,3 +224,7 @@ object Keybinds {
         }
     }
 }
+
+// Right Shift on Forge; Right Control where the host already uses Right Shift (Lunar/FDPClient, OneClient's OneConfig).
+internal fun menuKeyFor(fdp: Boolean, oneConfig: Boolean, forge: Boolean): Int =
+    if (fdp || oneConfig || !forge) 157 else 54

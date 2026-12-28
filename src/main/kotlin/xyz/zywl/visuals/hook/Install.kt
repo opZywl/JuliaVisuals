@@ -152,6 +152,19 @@ object Install {
     }
 
     @JvmStatic
+    fun onMouse(button: Int, down: Boolean, wheel: Int): Boolean {
+        if (!installed || !Bridge.active()) {
+            return false
+        }
+        return try {
+            InputHooks.mouseEvent(button, down, wheel)
+        } catch (t: Throwable) {
+            fail("mouse", t)
+            false
+        }
+    }
+
+    @JvmStatic
     fun onKey() {
         if (!installed) {
             return

@@ -23,6 +23,17 @@ object InputHooks {
     private var inKey = false
     private var failed = false
 
+    // False when the host hides Mouse.readBuffer (OneClient's Pylon); the Forge MouseEvent path takes over there.
+    internal fun rawMouseAvailable(): Boolean = READ_BUFFER != null
+
+    // A movement-only event (no button, no wheel) is never ours.
+    internal fun mouseEvent(button: Int, state: Boolean, wheel: Int): Boolean {
+        if (!Bridge.active() || button < 0 && wheel == 0) {
+            return false
+        }
+        return Bridge.events()?.onMouse(button, state, wheel) == true
+    }
+
     internal fun mouse() {
         val field = READ_BUFFER
         if (!Bridge.active() || field == null) {
@@ -39,7 +50,7 @@ object InputHooks {
                 val button = b.get(at)
                 val state = b.get(at + 1).toInt() != 0
                 val wheel = b.getInt(at + WHEEL_AT)
-                if (button < 0 && wheel == 0 || Bridge.events()?.onMouse(button.toInt(), state, wheel) != true) {
+                if (!mouseEvent(button.toInt(), state, wheel)) {
                     continue
                 }
                 b.put(at, (-1).toByte())

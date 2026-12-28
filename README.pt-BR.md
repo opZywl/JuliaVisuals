@@ -98,6 +98,9 @@ Só o seu jogo precisa do mod. O servidor, não.
 ### No Lunar Client
 O mesmo `.jar` roda no Lunar Client 1.8.9, carregado pelo [ZAVZ](https://github.com/opZywl/Zavz). Nele a tecla do menu é **Ctrl direito**, porque o Lunar já usa o Shift direito. Veja o [passo a passo](docs/INSTALLING.md#with-zavz), em inglês.
 
+### No OneClient
+O mesmo `.jar` roda no OneClient 1.8.9, que carrega mods de Forge 1.8.9 pelo ForgeCompat do pacote QoL. Nele a tecla do menu é **Ctrl direito**, porque o OneConfig já usa o Shift direito. Deixe o pacote QoL (ForgeCompat) ligado na instância. Veja o [passo a passo](docs/INSTALLING.md#with-oneclient), em inglês.
+
 ### Compile você mesmo
 Você precisa do Windows com [Git](https://git-scm.com/download/win), [Python 3](https://www.python.org/downloads/) e [JDK 21](https://adoptium.net/temurin/releases/?version=21) (o 17 também serve).
 
