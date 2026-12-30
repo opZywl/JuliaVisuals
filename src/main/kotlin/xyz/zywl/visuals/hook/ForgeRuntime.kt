@@ -11,6 +11,7 @@ import net.minecraft.client.gui.GuiIngame
 import net.minecraftforge.client.ClientCommandHandler
 import net.minecraftforge.client.GuiIngameForge
 import net.minecraftforge.client.event.ClientChatReceivedEvent
+import net.minecraftforge.client.event.MouseEvent
 import net.minecraftforge.client.event.RenderGameOverlayEvent
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.event.entity.player.AttackEntityEvent
@@ -56,6 +57,17 @@ object ForgeRuntime {
         fun tick(event: TickEvent.ClientTickEvent) {
             if (event.phase == TickEvent.Phase.END) {
                 Install.onTick()
+            }
+        }
+
+        // OneClient's Pylon has no Mouse.readBuffer, so the hook above stays off there; this takes its place.
+        @SubscribeEvent
+        fun mouse(event: MouseEvent) {
+            if (InputHooks.rawMouseAvailable()) {
+                return
+            }
+            if (Install.onMouse(event.button, event.buttonstate, event.dwheel)) {
+                event.isCanceled = true
             }
         }
 

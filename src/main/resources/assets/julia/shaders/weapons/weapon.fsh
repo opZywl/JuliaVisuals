@@ -63,7 +63,7 @@ float hash3(vec3 p) {
     return fract((p.x + p.y) * p.z);
 }
 
-float noise3(vec3 p) {
+float valueNoise3(vec3 p) {
     vec3 i = floor(p);
     vec3 f = fract(p);
     vec3 u = f * f * (3.0 - 2.0 * f);
@@ -82,7 +82,7 @@ float fbm3(vec3 p) {
     float s = 0.0;
     float a = 0.5;
     for (int i = 0; i < 4; i++) {
-        s += noise3(p) * a;
+        s += valueNoise3(p) * a;
         p = p * 2.03 + vec3(1.7, 9.2, 3.1);
         a *= 0.5;
     }
@@ -251,8 +251,8 @@ float applyWear(inout Surface s, float exposed, float detail) {
     }
     float w = uWear;
     vec3 q = vObj * vec3(420.0, 16.0, 420.0) + uSeed;
-    float lines = smoothstep(0.86, 0.97, noise3(q)) * smoothstep(0.35, 0.8, noise3(vObj * 22.0 + 3.0));
-    float n = noise3(vObj * 60.0 + 11.0);
+    float lines = smoothstep(0.86, 0.97, valueNoise3(q)) * smoothstep(0.35, 0.8, valueNoise3(vObj * 22.0 + 3.0));
+    float n = valueNoise3(vObj * 60.0 + 11.0);
     float worn = smoothstep(0.62, 0.95, exposed + (n - 0.5) * 0.35 + w * 0.45) * w;
     float dirt = smoothstep(0.42, 0.12, exposed + (n - 0.5) * 0.2) * w;
     s.rough = clamp(s.rough + lines * 0.25 * w - worn * 0.12 + dirt * 0.3, 0.03, 1.0);
@@ -320,7 +320,7 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
         s.rough = 0.12 + 0.06 * detail;
     } else if (m < 2.5) {
         // Brushed steel: fine lines along the blade.
-        float lines = noise3(vObj * vec3(900.0, 6.0, 900.0));
+        float lines = valueNoise3(vObj * vec3(900.0, 6.0, 900.0));
         s.base = steel() * (0.9 + 0.12 * lines);
         s.metal = 1.0;
         s.rough = 0.3 + 0.08 * lines;
@@ -407,13 +407,13 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
         s.rough = 0.3;
         s.clearcoat = 0.3;
         float edge = smoothstep(0.78, 1.0, across);
-        float motes = smoothstep(0.82, 0.95, noise3(vObj * 70.0 + vec3(0.0, -uTime * 0.8, 0.0)));
+        float motes = smoothstep(0.82, 0.95, valueNoise3(vObj * 70.0 + vec3(0.0, -uTime * 0.8, 0.0)));
         s.emission = uColA * (edge * 1.6 + swirl * 0.25 + motes * 1.2) * uGlow;
         return;
     } else if (m < 11.5) {
         // Hard light: a white-hot core, the color at the rims, a faint shimmer along the edge.
         float core = smoothstep(0.35, 0.0, abs(across - 0.5));
-        float shimmer = 0.9 + 0.1 * noise3(vec3(vObj.y * 60.0 - uTime * 6.0, uTime * 2.0, 0.0));
+        float shimmer = 0.9 + 0.1 * valueNoise3(vec3(vObj.y * 60.0 - uTime * 6.0, uTime * 2.0, 0.0));
         vec3 glow = mix(uColA, vec3(1.0), core * 0.85);
         s.base = vec3(0.0);
         s.metal = 0.0;
@@ -423,8 +423,8 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
     } else if (m < 12.5) {
         // Ice: translucent and faceted, cloudy deeper in, with thin white cracks inside (where two noises cross their
         // middle); a facet turned to the key light flashes.
-        float crack = 1.0 - smoothstep(0.0, 0.035, abs(noise3(vObj * 38.0 + uSeed) - 0.5));
-        crack = max(crack, 0.6 * (1.0 - smoothstep(0.0, 0.03, abs(noise3(vObj * 85.0 + 3.0 + uSeed) - 0.5))));
+        float crack = 1.0 - smoothstep(0.0, 0.035, abs(valueNoise3(vObj * 38.0 + uSeed) - 0.5));
+        crack = max(crack, 0.6 * (1.0 - smoothstep(0.0, 0.03, abs(valueNoise3(vObj * 85.0 + 3.0 + uSeed) - 0.5))));
         float depth = fbm3(vObj * 12.0 + 2.0);
         s.base = mix(mix(vec3(0.42, 0.72, 0.98), vec3(0.88, 0.96, 1.0), depth), vec3(1.0), crack * 0.75);
         s.metal = 0.0;
@@ -437,7 +437,7 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
         // line), and a frosty glint runs along the front.
         if (uReveal < 9000.0) {
             float edges = abs(acrossBlade(pc) - 0.5) * 2.0;
-            float ragged = noise3(vObj * vec3(160.0, 60.0, 160.0));
+            float ragged = valueNoise3(vObj * vec3(160.0, 60.0, 160.0));
             if (vObj.y > uReveal + (ragged - 0.5) * 0.012 && edges > 0.5 + 0.2 * ragged) {
                 discard;
             }
@@ -451,7 +451,7 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
         // the odd knot; waxed, so a soft sheen.
         float warp = fbm3(vObj * vec3(26.0, 3.0, 26.0)) * 2.4;
         float grain = 0.5 + 0.5 * sin((vObj.x * 420.0 + vObj.z * 160.0) + warp * 6.0);
-        float fine = noise3(vObj * vec3(600.0, 14.0, 600.0));
+        float fine = valueNoise3(vObj * vec3(600.0, 14.0, 600.0));
         float heart = smoothstep(0.3, 0.85, grain * 0.7 + fine * 0.3);
         s.base = mix(vec3(0.84, 0.62, 0.36), vec3(0.5, 0.26, 0.13), heart) * (0.92 + 0.12 * detail);
         s.metal = 0.0;
@@ -470,7 +470,7 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
         float flow = fbm3(q + vec3(fbm3(q * 0.6 + 3.1) * 1.2));
         float lines = 1.0 - smoothstep(0.0, 0.03 + 0.03 * flareUp, abs(flow - 0.5));
         float cool = (1.0 - smoothstep(0.0, 0.35, across)) * (1.0 - flareUp);
-        float specks = smoothstep(0.62, 0.8, noise3(vObj * 60.0 + uSeed)) * cool;
+        float specks = smoothstep(0.62, 0.8, valueNoise3(vObj * 60.0 + uSeed)) * cool;
         vec3 molten = mix(vec3(0.72, 0.1, 0.02), vec3(1.0, 0.42, 0.07), clamp(0.3 + 0.4 * smoothstep(0.3, 0.7, flow) + 0.3 * across, 0.0, 1.0));
         molten = mix(molten, vec3(1.0, 0.86, 0.46), lines);
         molten = mix(molten, vec3(1.0, 0.95, 0.8), flareUp * 0.4);
@@ -484,8 +484,8 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
     } else if (m < 15.5) {
         // Bone: ivory, warmer and darker in the grooves (where the blade is least exposed), fine dark cracks (where a
         // stretched noise crosses its middle, here and there), a soft waxy sheen.
-        float crack = 1.0 - smoothstep(0.0, 0.03, abs(noise3(vObj * vec3(60.0, 22.0, 60.0) + uSeed) - 0.5));
-        crack *= smoothstep(0.35, 0.7, noise3(vObj * 9.0 + 5.0));
+        float crack = 1.0 - smoothstep(0.0, 0.03, abs(valueNoise3(vObj * vec3(60.0, 22.0, 60.0) + uSeed) - 0.5));
+        crack *= smoothstep(0.35, 0.7, valueNoise3(vObj * 9.0 + 5.0));
         float groove = 1.0 - smoothstep(0.15, 0.45, exposed);
         vec3 ivory = mix(vec3(0.93, 0.89, 0.78), vec3(0.78, 0.7, 0.55), groove * 0.8);
         ivory *= 0.94 + 0.08 * fbm3(vObj * 18.0 + uSeed);
@@ -509,7 +509,7 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
     } else if (m < 17.5) {
         // Sapphire: deep blue steel, lighter toward the edge, the edge itself a frosty pale blue with a fine frost on it.
         float edge = smoothstep(0.8, 0.98, across);
-        float frost = smoothstep(0.45, 0.8, noise3(vObj * 140.0 + uSeed)) * edge;
+        float frost = smoothstep(0.45, 0.8, valueNoise3(vObj * 140.0 + uSeed)) * edge;
         vec3 blue = mix(vec3(0.05, 0.1, 0.32), vec3(0.12, 0.24, 0.62), smoothstep(0.0, 0.8, across));
         s.base = mix(blue, vec3(0.72, 0.86, 1.0), edge * 0.85);
         s.base = mix(s.base, vec3(0.95, 0.98, 1.0), frost * 0.6);
@@ -568,11 +568,11 @@ void blade(inout Surface s, vec2 pc, float exposed, float detail, vec3 v, float 
         // exposed) with tiny leaves in it here and there. The glow swells as the weapon flares (Bloom). Wood doesn't
         // wear as metal does.
         float wind = pc.x - vObj.y * 1.114;
-        float fibre = noise3(vec3(wind * 48.0, vObj.y * 5.0, 3.0));
-        float crack = 1.0 - smoothstep(0.0, 0.05, abs(noise3(vec3(wind * 20.0, vObj.y * 2.5, 9.0)) - 0.5));
-        crack *= smoothstep(0.45, 0.7, noise3(vObj * 14.0 + 2.0));
+        float fibre = valueNoise3(vec3(wind * 48.0, vObj.y * 5.0, 3.0));
+        float crack = 1.0 - smoothstep(0.0, 0.05, abs(valueNoise3(vec3(wind * 20.0, vObj.y * 2.5, 9.0)) - 0.5));
+        crack *= smoothstep(0.45, 0.7, valueNoise3(vObj * 14.0 + 2.0));
         float moss = smoothstep(0.55, 0.85, (1.0 - exposed) * 0.7 + fbm3(vObj * 40.0 + uSeed) * 0.6);
-        float leaf = smoothstep(0.86, 0.9, noise3(vObj * 160.0 + 7.0)) * moss;
+        float leaf = smoothstep(0.86, 0.9, valueNoise3(vObj * 160.0 + 7.0)) * moss;
         vec3 bark = mix(vec3(0.13, 0.085, 0.05), vec3(0.3, 0.2, 0.12), fibre);
         vec3 mossColor = mix(vec3(0.16, 0.3, 0.08), vec3(0.3, 0.52, 0.14), fbm3(vObj * 90.0));
         s.base = mix(mix(bark, mossColor, moss), vec3(0.36, 0.66, 0.2), leaf) * (1.0 - 0.6 * crack);
@@ -603,7 +603,7 @@ void handle(inout Surface s, vec2 pc, float painted, float detail) {
         // Leather wrap: overlapping diagonal bands.
         float band = fract(along * 11.0 + around * 1.0);
         float ridge = smoothstep(0.0, 0.18, band) * smoothstep(1.0, 0.8, band);
-        float grain = noise3(vObj * 300.0);
+        float grain = valueNoise3(vObj * 300.0);
         s.n = bump(s.n, ridge + grain * 0.15, 0.0012);
         s.base = color * (0.62 + 0.38 * ridge) * (0.9 + 0.2 * grain);
         s.metal = 0.0;
@@ -611,7 +611,7 @@ void handle(inout Surface s, vec2 pc, float painted, float detail) {
     } else if (h < 2.5) {
         // Wood: grain along the handle, darker late wood, a soft oiled sheen.
         float rings = sin((along * 9.0 + fbm3(vObj * vec3(30.0, 4.0, 30.0)) * 4.0) * 6.28318);
-        float fine = noise3(vObj * vec3(600.0, 20.0, 600.0));
+        float fine = valueNoise3(vObj * vec3(600.0, 20.0, 600.0));
         float late = smoothstep(0.2, 0.9, rings);
         s.base = color * (1.0 - 0.35 * late) * (0.9 + 0.2 * fine);
         s.n = bump(s.n, late * 0.5 + fine * 0.2, 0.0006);
@@ -634,7 +634,7 @@ void handle(inout Surface s, vec2 pc, float painted, float detail) {
         float c1 = abs(fract(u + v) - 0.5);
         float c2 = abs(fract(u - v) - 0.5);
         float cord = smoothstep(0.5, 0.2, min(c1, c2));
-        float twist = noise3(vObj * 500.0);
+        float twist = valueNoise3(vObj * 500.0);
         s.n = bump(s.n, cord + twist * 0.1, 0.0015);
         s.base = color * (0.35 + 0.65 * cord) * (0.9 + 0.2 * twist);
         s.metal = 0.0;
@@ -739,7 +739,7 @@ void main() {
     } else {
         // A saw chain: dark oiled steel with a fine grit (no maps: its texture coordinates hold its place along the
         // chain).
-        float grit = noise3(vObj * 900.0);
+        float grit = valueNoise3(vObj * 900.0);
         s.base = vec3(0.34, 0.35, 0.37) * (0.85 + 0.25 * grit);
         s.metal = 1.0;
         s.rough = 0.42 - 0.12 * grit;

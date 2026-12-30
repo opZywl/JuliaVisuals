@@ -98,6 +98,9 @@ Only your game needs the mod. The server doesn't.
 ### On Lunar Client
 The same `.jar` runs on Lunar Client 1.8.9, loaded by [ZAVZ](https://github.com/opZywl/Zavz). There the menu key is **Right Control**, because Lunar already uses Right Shift. See the [step by step](docs/INSTALLING.md#with-zavz).
 
+### On OneClient
+The same `.jar` runs on OneClient 1.8.9, which loads Forge 1.8.9 mods through ForgeCompat from its QoL bundle. There the menu key is **Right Control**, because OneConfig already uses Right Shift. Keep the QoL bundle (ForgeCompat) on in the instance. See the [step by step](docs/INSTALLING.md#with-oneclient).
+
 ### Build it yourself
 You need Windows with [Git](https://git-scm.com/download/win), [Python 3](https://www.python.org/downloads/) and [JDK 21](https://adoptium.net/temurin/releases/?version=21) (17 also works).
 

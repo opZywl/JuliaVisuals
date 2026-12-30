@@ -133,7 +133,7 @@ def juliaManifest = [
     "Implementation-URL": "https://github.com/opZywl/JuliaVisuals",
     "Zavz-Entry-Class": "xyz.zywl.visuals.injection.Loader",
     "Zywl-Payload-Class": "xyz.zywl.visuals.bootstrap.ZavzBootstrap",
-    "Zywl-Supported-Runtime": "Lunar Client 1.8.9, Minecraft Forge 1.8.9"
+    "Zywl-Supported-Runtime": "Lunar Client 1.8.9, Minecraft Forge 1.8.9, OneClient 1.8.9"
 ]
 
 tasks.named("jar", Jar) {
